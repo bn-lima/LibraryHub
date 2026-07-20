@@ -1,7 +1,11 @@
-from django.urls import path
-from .views import RegisterView, LoginView
+from django.urls import path, include
+from .views import RegisterView, LoginView, RequestPasswordResetView
 
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="register"), # Registra um usuário
-    path("login/", LoginView.as_view(), name="login") # Loga um usuário
+    path("login/", LoginView.as_view(), name="login"), # Loga um usuário
+
+    path("password/", include([
+        path("request/", RequestPasswordResetView.as_view(), name="request") # Envia um email com link de reset de senha para o usuário
+    ]))
 ]
