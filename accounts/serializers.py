@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Account, ResetPasswordToken
 from .validators import PASSWORD_VALIDATOR
-from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens
+from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email
 from .email import send_password_reset_email
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
@@ -58,7 +58,7 @@ class LoginSerializer(serializers.Serializer): # Serializer responsável por log
     def save(self, **kwargs):
         return self.validated_data.get("access_token"), self.validated_data.get("refresh_token") # Retorna refresh_token e access_token
     
-class RequestPasswordResetSerializer(serializers.Serializer): # Serializer responsável por criar um reset password token
+class PasswordResetRequestSerializer(serializers.Serializer): # Serializer responsável por criar um reset password token
     
     def validate(self, data):
         account = self.context.get("account")
@@ -77,7 +77,7 @@ class RequestPasswordResetSerializer(serializers.Serializer): # Serializer respo
 
         send_password_reset_email(account.email, reset_token.key)
 
-        return reset_token
+        return reset_token.key
     
 class RefreshAccessTokenSerializer(serializers.Serializer): # Valida e retorna novo token de acesso
     refresh_token = serializers.CharField(required=True)
@@ -95,3 +95,29 @@ class RefreshAccessTokenSerializer(serializers.Serializer): # Valida e retorna n
     
     def save(self, **kwargs):
         return self.validated_data.get("new_access_token") # Retorna o novo token de acesso
+    
+class ForgotPasswordRequestSerializer(serializers.Serializer): # Serializer responsável por criar um reset password token para usuários não logados
+    email = serializers.EmailField(required=True, max_length=250)
+
+    def validate(self, data):
+
+        account = get_account_by_email(data.get("email")) # Busca account pelo email
+
+        if not account: # Retorna erro caso não exista
+            raise serializers.ValidationError("An account with this email does not exist")
+        
+        expire_reset_tokens(account) # Marca reset tokens expirados
+        if count_account_active_reset_tokens(account) >= 3: # Retorna erro se o usuário tiver 3 ou mais reset tokens ativos
+            raise serializers.ValidationError("Too many password reset requests. Please wait 15 minutes before trying again")
+
+        data["account"] = account # Adiciona account nos dados validados
+        return data
+    
+    def save(self, **kwargs):
+        account = self.validated_data.get("account") # Pega account dos dados validados
+
+        reset_token = ResetPasswordToken.objects.create(account=account) # Cria reset_token para o usuário
+
+        send_password_reset_email(account.email, reset_token.key)
+
+        return reset_token.key

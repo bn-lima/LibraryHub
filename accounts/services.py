@@ -1,4 +1,4 @@
-from .models import ResetPasswordToken
+from .models import Account
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
@@ -23,3 +23,10 @@ def count_account_active_reset_tokens(account): # Conta o número de reset token
     tokens = account.active_tokens.filter(expired=False)
 
     return tokens.count()
+
+def get_account_by_email(email): # Busca usuário no banco pelo email
+    try:
+        account = Account.objects.get(email=email)
+    except Account.DoesNotExist:
+        return None
+    return account
