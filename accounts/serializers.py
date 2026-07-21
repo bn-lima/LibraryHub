@@ -3,6 +3,8 @@ from .models import Account, ResetPasswordToken
 from .validators import PASSWORD_VALIDATOR
 from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens
 from .email import send_password_reset_email
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 class RegisterSerializer(serializers.ModelSerializer): # Serializer responsável por registrar um usuário
     confirm_password = serializers.CharField(max_length=128, required=True)
@@ -76,3 +78,20 @@ class RequestPasswordResetSerializer(serializers.Serializer): # Serializer respo
         send_password_reset_email(account.email, reset_token.key)
 
         return reset_token
+    
+class RefreshAccessTokenSerializer(serializers.Serializer): # Valida e retorna novo token de acesso
+    refresh_token = serializers.CharField(required=True)
+
+    def validate(self, data):
+        try:
+            refresh = RefreshToken(data.get("refresh_token")) # Valida o refresh token
+        except TokenError:
+            raise serializers.ValidationError({"refresh_token": "invalid or expired refresh token"})
+        
+        new_access_token = str(refresh.access_token)
+        data["new_access_token"] = new_access_token # Adiciona new_access_token nos dados validados
+
+        return data
+    
+    def save(self, **kwargs):
+        return self.validated_data.get("new_access_token") # Retorna o novo token de acesso

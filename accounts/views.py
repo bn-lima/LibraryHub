@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from .serializers import RegisterSerializer, LoginSerializer, RequestPasswordResetSerializer
+from .serializers import RegisterSerializer, LoginSerializer, RequestPasswordResetSerializer, RefreshAccessTokenSerializer
 from rest_framework import permissions, status
 from rest_framework.response import Response
 
@@ -21,8 +21,18 @@ class LoginView(APIView): # View responsável por logar um usuário
         serializer.is_valid(raise_exception=True)
         access_token, refresh_token = serializer.save()
 
-        return Response({"access_token": access_token, "refresh_token": refresh_token})
+        return Response({"access_token": access_token, "refresh_token": refresh_token}, status=status.HTTP_200_OK)
     
+class RefreshAccessTokenView(APIView): # View responsável por gerar um novo access token
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = RefreshAccessTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_access_token = serializer.save()
+
+        return Response({"new_access_token": new_access_token}, status=status.HTTP_200_OK)
+
 class RequestPasswordResetView(APIView): # View responsável por solicitar a redefinição de senha de um usuário
     permission_classes = [permissions.IsAuthenticated]
 
@@ -31,4 +41,4 @@ class RequestPasswordResetView(APIView): # View responsável por solicitar a red
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        return Response({"message": "A password reset link has been sent to your email address"})
+        return Response({"message": "A password reset link has been sent to your email address"}, status=status.HTTP_200_OK)
