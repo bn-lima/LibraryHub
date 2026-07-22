@@ -8,5 +8,6 @@ class AccountAdmin(admin.ModelAdmin):
 
 @admin.register(ResetPasswordToken)
 class ResetPasswordTokenAdmin(admin.ModelAdmin):
-    list_display = ["account__email", "key", "created_at", "expires_at", "expired"]
-    search_fields = ["account__email", "key", "created_at", "expires_at", "expired"]
+    list_display = ["account__email", "key", "created_at", "expires_at", "expired", "active"]
+    search_fields = ["account__email", "key", "created_at", "expires_at"]
+    list_filter = ["expired", "active"]

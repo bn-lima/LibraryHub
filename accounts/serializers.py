@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Account, ResetPasswordToken
 from .validators import PASSWORD_VALIDATOR
-from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email
+from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email, validate_reset_token, deactivate_all_account_reset_tokens
 from .email import send_password_reset_email
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
@@ -117,7 +117,42 @@ class ForgotPasswordRequestSerializer(serializers.Serializer): # Serializer resp
         account = self.validated_data.get("account") # Pega account dos dados validados
 
         reset_token = ResetPasswordToken.objects.create(account=account) # Cria reset_token para o usuário
-
+        print("="*100)
+        print(reset_token.key, flush=True)
+        print("="*100)
         send_password_reset_email(account.email, reset_token.key)
 
         return reset_token.key
+    
+class ResetPasswordSerializer(serializers.Serializer): # Serializer responsável por validar reset token e trocar senha do usuário
+    new_password = serializers.CharField(required=True, max_length=128, validators=[PASSWORD_VALIDATOR])
+    confirm_new_password = serializers.CharField(required=True, max_length=128, validators=[PASSWORD_VALIDATOR])
+
+    def validate(self, data):
+        str_reset_token = self.context.get("str_reset_token")
+
+        reset_token = validate_reset_token(str_reset_token) # Valida str_reset_token
+
+        if not reset_token:
+            raise serializers.ValidationError("Invalid or expired reset token")
+        
+        if data.get("new_password") != data.get("confirm_new_password"): # Verifica se a nova senha e confirmar senha são iguais
+            raise serializers.ValidationError("Passwords do not match")
+        
+        account = reset_token.account # Pega account dono do reset token
+
+        if account.check_password(data.get("new_password")): # Verifica se a nova senha é igual a senha atual
+            raise serializers.ValidationError("The new password cannot be the same as your current password")
+        
+        data["account"] = account # Adiciona account nos dados validados
+        return data
+    
+    def save(self, **kwargs):
+        account = self.validated_data.get("account")
+
+        account.set_password(self.validated_data.get("new_password")) # Define a nova senha de forma segura
+        account.save()
+
+        deactivate_all_account_reset_tokens(account) # Desativa todos os reset tokens do usuário
+
+        return account

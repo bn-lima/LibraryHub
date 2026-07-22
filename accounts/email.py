@@ -1,7 +1,7 @@
 from django.core.mail import EmailMessage
 
 def send_password_reset_email(email, reset_token): # Envia email de reset de senha
-    reset_link = f"http://0.0.0.0:8000/account/end_point/={reset_token}" # Mudar para o endpoint de reset de senha
+    reset_link = f"http://0.0.0.0:8000/account/password/reset/?reset_token={reset_token}"
 
     email_message = EmailMessage(
         subject = "Password Reset Request",

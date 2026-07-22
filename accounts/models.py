@@ -26,6 +26,7 @@ class ResetPasswordToken(models.Model): # Modelo de token para reset de senha
     expires_at = models.DateTimeField(default=get_token_expiration)
 
     expired = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.account} - {self.key}"
