@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from .serializers import RegisterSerializer, LoginSerializer, PasswordResetRequestSerializer, RefreshAccessTokenSerializer, ForgotPasswordRequestSerializer, ResetPasswordSerializer
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from .services import revoke_all_account_refresh_tokens
 
 class RegisterView(APIView): # View responsável por registrar um usuário
     permission_classes = [permissions.AllowAny]
@@ -22,6 +23,13 @@ class LoginView(APIView): # View responsável por logar um usuário
         access_token, refresh_token = serializer.save()
 
         return Response({"access_token": access_token, "refresh_token": refresh_token}, status=status.HTTP_200_OK)
+
+class LogoutView(APIView): # Invalida todos os refresh tokens do usuário
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        revoke_all_account_refresh_tokens(request.user)
+        return Response({"message": "Logout successful"}, status=status.HTTP_200_OK)
     
 class RefreshAccessTokenView(APIView): # View responsável por gerar um novo access token
     permission_classes = [permissions.AllowAny]

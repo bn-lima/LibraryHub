@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import Account, ResetPasswordToken
 from .validators import PASSWORD_VALIDATOR
-from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email, validate_reset_token, deactivate_all_account_reset_tokens
+from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email, validate_reset_token, deactivate_all_account_reset_tokens, revoke_all_account_refresh_tokens
 from .email import send_password_reset_email
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
@@ -153,6 +153,7 @@ class ResetPasswordSerializer(serializers.Serializer): # Serializer responsável
         account.set_password(self.validated_data.get("new_password")) # Define a nova senha de forma segura
         account.save()
 
+        revoke_all_account_refresh_tokens(account) # Invalida todos os refresh tokens do usuário
         deactivate_all_account_reset_tokens(account) # Desativa todos os reset tokens do usuário
 
         return account

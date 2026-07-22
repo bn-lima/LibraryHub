@@ -1,6 +1,7 @@
 from .models import Account, ResetPasswordToken
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
 from django.utils import timezone
 import uuid
 
@@ -53,3 +54,9 @@ def validate_reset_token(str_refresh_token): # Valida reset token
 
 def deactivate_all_account_reset_tokens(account): # Desativa todos os reset tokens do usuário
     ResetPasswordToken.objects.filter(account=account, active=True).update(active=False)
+
+def revoke_all_account_refresh_tokens(account): # Invalida todos os refresh tokens do usuário
+    tokens = OutstandingToken.objects.filter(user=account) # Obtém todos os refresh tokens emitidos para o usuário
+    
+    for token in tokens:
+        BlacklistedToken.objects.get_or_create(token=token) # Adiciona o token à blacklist

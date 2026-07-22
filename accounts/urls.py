@@ -1,9 +1,10 @@
 from django.urls import path, include
-from .views import RegisterView, LoginView, RequestPasswordResetView, RefreshAccessTokenView, ForgotPasswordRequestView,ResetPasswordView
+from .views import RegisterView, LoginView, RequestPasswordResetView, RefreshAccessTokenView, ForgotPasswordRequestView,ResetPasswordView, LogoutView
 
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="register"), # Registra um usuário
     path("login/", LoginView.as_view(), name="login"), # Loga um usuário
+    path("logout/", LogoutView.as_view(), name="logout"),
 
     path("refresh/", RefreshAccessTokenView.as_view(), name="refresh"), # Gera um novo access token
 
