@@ -22,3 +22,4 @@ If you didn't request a password reset, you can safely ignore this email.
     )
 
     email_message.send()
+    return email_message

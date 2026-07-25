@@ -47,9 +47,9 @@ class RequestPasswordResetView(APIView): # View responsável por solicitar a red
     def post(self, request, *args, **kwargs):
         serializer = PasswordResetRequestSerializer(data=request.data, context={"account":request.user})
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        _, email = serializer.save()
 
-        return Response({"message": "A password reset link has been sent to your email address"}, status=status.HTTP_200_OK)
+        return Response({"message": "A password reset link has been sent to your email address", "email":email.as_string()}, status=status.HTTP_200_OK)
     
 class ForgotPasswordRequestView(APIView): # Envia uma solicitação de reset de senha para usuários que esqueceram a senha (Não precisa estar logado)
     permission_classes = [permissions.AllowAny]
@@ -57,9 +57,9 @@ class ForgotPasswordRequestView(APIView): # Envia uma solicitação de reset de 
     def post(self, request, *arg, **kwargs):
         serializer = ForgotPasswordRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        _, email = serializer.save()
 
-        return Response({"message": "A password reset link has been sent to your email address"}, status=status.HTTP_200_OK)
+        return Response({"message": "A password reset link has been sent to your email address", "email":email.as_string()}, status=status.HTTP_200_OK)
 
 class ResetPasswordView(APIView):
     permission_classes = [permissions.IsAuthenticated]

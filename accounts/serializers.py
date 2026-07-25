@@ -75,9 +75,9 @@ class PasswordResetRequestSerializer(serializers.Serializer): # Serializer respo
 
         reset_token = ResetPasswordToken.objects.create(account=account) # Cria um reset password token para o usuário 
 
-        send_password_reset_email(account.email, reset_token.key)
+        email = send_password_reset_email(account.email, reset_token.key)
 
-        return reset_token.key
+        return reset_token.key, email.message()
     
 class RefreshAccessTokenSerializer(serializers.Serializer): # Valida e retorna novo token de acesso
     refresh_token = serializers.CharField(required=True)
@@ -120,9 +120,9 @@ class ForgotPasswordRequestSerializer(serializers.Serializer): # Serializer resp
         print("="*100)
         print(reset_token.key, flush=True)
         print("="*100)
-        send_password_reset_email(account.email, reset_token.key)
+        email = send_password_reset_email(account.email, reset_token.key)
 
-        return reset_token.key
+        return reset_token.key, email.message()
     
 class ResetPasswordSerializer(serializers.Serializer): # Serializer responsável por validar reset token e trocar senha do usuário
     new_password = serializers.CharField(required=True, max_length=128, validators=[PASSWORD_VALIDATOR])
