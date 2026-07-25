@@ -5,8 +5,8 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('account/', include("accounts.urls")),
-    path("library/", include("library.urls"))
+    path('account/', include('accounts.urls')),
+    path('library/', include('library.urls')),
 ]
 
 urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
