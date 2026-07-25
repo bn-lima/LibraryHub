@@ -40,7 +40,8 @@ INSTALLED_APPS = [
     'accounts',
     'rest_framework_simplejwt.token_blacklist',
     'library',
-    'django_filters'
+    'django_filters',
+    'loan'
 ]
 
 MIDDLEWARE = [
