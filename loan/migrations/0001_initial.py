@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('library', '0004_remove_loanitem_loan_remove_loanitem_book_and_more'),
+        ('library', '0002_book_active'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
