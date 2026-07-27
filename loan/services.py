@@ -41,3 +41,14 @@ def has_reached_loan_limit(loan): # Retorna verdadeiro se o loan atingir o limit
             return True
 
     return False # Retorna falso caso o limite não tenha sido atingido
+
+def remove_loan_item_from_loan(loan_item, quantity): # Remove itens do loan
+    new_quantity = loan_item.quantity - quantity
+
+    if new_quantity <=0:
+        loan_item.delete()
+        return None
+
+    loan_item.quantity = new_quantity
+    loan_item.save(update_fields=["quantity"]) # Atualiza APENAS o campo quantity do modelo
+    return loan_item
