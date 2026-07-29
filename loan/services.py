@@ -1,4 +1,5 @@
-from .models import Loan, LoanItem
+from .models import Loan, LoanItem, ReservedItem, LoanReservation
+from django.db import transaction
 
 def get_loan_by_account(account):
     loan, _ = Loan.objects.get_or_create(account=account)
@@ -52,3 +53,29 @@ def remove_loan_item_from_loan(loan_item, quantity): # Remove itens do loan
     loan_item.quantity = new_quantity
     loan_item.save(update_fields=["quantity"]) # Atualiza APENAS o campo quantity do modelo
     return loan_item
+
+def create_loan_reservation(loan, account):
+    return LoanReservation.objects.create(account=account, loan=loan)
+
+@transaction.atomic
+def reserve_items(loan, account):
+    loan_reservation = create_loan_reservation(loan, account)
+
+    items = loan.items.select_related("book").select_for_update()   
+
+    for item in items:
+
+        if item.quantity > item.book.quantity:
+            raise Exception({"detail": "Insufficient stock", "book_name": item.book.name})
+            
+        ReservedItem.objects.create(
+            reservation = loan_reservation,
+            book = item.book,
+            quantity = item.quantity
+        )
+
+        book = item.book
+        book.quantity -= item.quantity
+        book.save(update_fields=["quantity"])
+
+    return loan_reservation

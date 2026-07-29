@@ -3,7 +3,7 @@ from rest_framework import status, permissions
 from rest_framework.response import Response
 from library.services import get_book_by_id
 from .services import get_loan_by_account
-from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer
+from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer
 
 class AddBookToLoanView(APIView): # View responsável por adicionar um livro ao loan
     permission_classes = [permissions.IsAuthenticated]
@@ -51,3 +51,19 @@ class RemoveBookFromLoanView(APIView):
         serializer.save()
 
         return Response({"message": "The book quantity was updated on loan"}, status=status.HTTP_200_OK)
+
+class ReserveLoanView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kawrgs):
+        account = request.user
+        loan = get_loan_by_account(account)
+
+        if not loan:
+            return Response({"detail": "The loan has no books"}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ReserveLoanSerializer(data={}, context={"account": account, "loan": loan})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Reservation was successfully"}, status=status.HTTP_201_CREATED)

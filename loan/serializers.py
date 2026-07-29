@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .services import get_loan_by_account, has_reached_loan_limit, add_book_to_loan, is_book_in_loan, remove_loan_item_from_loan
+from .services import get_loan_by_account, has_reached_loan_limit, add_book_to_loan, is_book_in_loan, remove_loan_item_from_loan, reserve_items
+from .models import LoanReservation
 
 class QuantitySerializer(serializers.Serializer): # Valida quantidade
     quantity = serializers.IntegerField(default=1)
@@ -60,3 +61,21 @@ class RemoveBookFromLoanSerializer(serializers.Serializer):
             raise serializers.ValidationError("Inactive books have been removed from the loan")
 
         return remove_loan_item_from_loan(loan_item, quantity)
+
+class ReserveLoanSerializer(serializers.Serializer):
+
+    def validate(self, data):
+        account = self.context.get("account")
+
+        if account.reservations.filter(returned=False).exists():
+            raise serializers.ValidationError("You already have an active reservation")
+
+        return data
+    
+    def create(self, validated_data):
+        account = self.context.get("account")
+        loan = self.context.get("loan")
+
+        loan_reservation = reserve_items(loan, account)
+
+        return loan_reservation
