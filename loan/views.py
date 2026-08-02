@@ -1,9 +1,10 @@
 from rest_framework.views import APIView
 from rest_framework import status, permissions
+from rest_framework.generics import RetrieveAPIView
 from rest_framework.response import Response
 from library.services import get_book_by_id
 from .services import get_loan_by_account, get_active_reservation
-from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer
+from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer, LoanDetailSerializer
 
 class AddBookToLoanView(APIView): # View responsável por adicionar um livro ao loan
     permission_classes = [permissions.IsAuthenticated]
@@ -87,4 +88,13 @@ class CancelLoanReservationView(APIView): # View responsável por cancelar um lo
 
         return Response({"message": "Reservation cancelled successfully"}, status=status.HTTP_200_OK)
 
-# CRIAR UM BASECOMMAND AMANHA
+class LoanDetailView(APIView): # View responsável por retornar os detalhes do loan do usuário
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+
+        loan = get_loan_by_account(request.user) # Pega o loan do usuário logado
+
+        response_serializer = LoanDetailSerializer(loan)
+
+        return Response({"loan": response_serializer.data}, status=status.HTTP_200_OK)
