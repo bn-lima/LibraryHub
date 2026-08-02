@@ -19,8 +19,8 @@ class ReservedItemInline(admin.TabularInline):
 
 @admin.register(LoanReservation)
 class LoanReservationAdmin(admin.ModelAdmin):
-    list_display = ("loan", "account__email", "created_at", "due_date", "returned", "returned_at")
+    list_display = ("loan", "account__email", "created_at", "due_date", "returned", "returned_at", "overdue", "canceled", "picked_up")
     search_fields = ("loan__id", "account__email", "created_at", "due_date", "returned_at")
-    list_filter = ("returned",)
+    list_filter = ("returned", "overdue", "canceled", "picked_up")
 
     inlines = [ReservedItemInline]

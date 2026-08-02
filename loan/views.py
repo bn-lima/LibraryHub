@@ -2,8 +2,8 @@ from rest_framework.views import APIView
 from rest_framework import status, permissions
 from rest_framework.response import Response
 from library.services import get_book_by_id
-from .services import get_loan_by_account
-from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer
+from .services import get_loan_by_account, get_active_reservation
+from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer
 
 class AddBookToLoanView(APIView): # View responsável por adicionar um livro ao loan
     permission_classes = [permissions.IsAuthenticated]
@@ -26,7 +26,7 @@ class AddBookToLoanView(APIView): # View responsável por adicionar um livro ao 
 
         return Response({"message": "Book quantity updated in the loan"}, status=status.HTTP_200_OK)
 
-class RemoveBookFromLoanView(APIView):
+class RemoveBookFromLoanView(APIView): # View responsável por remover um livro do loan
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk, *args, **kwargs):
@@ -38,10 +38,10 @@ class RemoveBookFromLoanView(APIView):
 
         loan = get_loan_by_account(request.user)
 
-        if not loan.items.exists():
+        if not loan.items.exists(): # Verifica se o loan está vazio
             return Response({"detail": "The loan has no books"}, status=status.HTTP_400_BAD_REQUEST)
 
-        quantity_serializer = QuantitySerializer(data=request.data)
+        quantity_serializer = QuantitySerializer(data=request.data) # Serializer para validar a quantidade que será removida
         quantity_serializer.is_valid(raise_exception=True)
 
         quantity = quantity_serializer.validated_data.get("quantity")
@@ -52,7 +52,7 @@ class RemoveBookFromLoanView(APIView):
 
         return Response({"message": "The book quantity was updated on loan"}, status=status.HTTP_200_OK)
 
-class ReserveLoanView(APIView):
+class ReserveLoanView(APIView): # View responsável por reservar um loan
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, *args, **kawrgs):
@@ -67,3 +67,24 @@ class ReserveLoanView(APIView):
         serializer.save()
 
         return Response({"message": "Reservation was successfully"}, status=status.HTTP_201_CREATED)
+
+class CancelLoanReservationView(APIView): # View responsável por cancelar um loan
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+
+        loan_reservation = get_active_reservation(request.user) # Verifica se o usuário tem uma reserva ativa
+
+        if not loan_reservation: # Retorna erro caso não tenha
+            return Response({"detail": "You do not have an active reservation"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if loan_reservation.picked_up: # Verifica se os livros já foram pegos pelo usuário
+            return Response({"detail": "This reservation cannot be canceled because it was already picked up"}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = CancelLoanReservationSerializer(data={}, context={"loan_reservation": loan_reservation})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Reservation cancelled successfully"}, status=status.HTTP_200_OK)
+
+# CRIAR UM BASECOMMAND AMANHA

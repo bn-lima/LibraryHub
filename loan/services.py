@@ -61,7 +61,7 @@ def create_loan_reservation(loan, account):
 def reserve_items(loan, account):
     loan_reservation = create_loan_reservation(loan, account)
 
-    items = loan.items.select_related("book").select_for_update()   
+    items = loan.items.select_for_update()   
 
     for item in items:
 
@@ -76,6 +76,23 @@ def reserve_items(loan, account):
 
         book = item.book
         book.quantity -= item.quantity
+
+        if book.quantity == 0:
+            book.active=False
+    
         book.save(update_fields=["quantity"])
 
     return loan_reservation
+
+def get_active_reservation(account): # Pega a reserva ativa do usuário
+    return account.reservations.filter(
+        returned=False,
+        canceled=False,
+    ).first()
+
+def restore_reserved_items_to_stock(loan_reservation): # Devolve itens reservados para o estoque
+
+    for item in loan_reservation.reserved_items.all():
+        book = item.book
+        book.quantity += item.quantity
+        book.save()

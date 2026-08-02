@@ -32,11 +32,14 @@ class LoanReservation(models.Model): # Representa os itens reservados
     due_date = models.DateTimeField(default=get_due_date)
     returned = models.BooleanField(default=False)
     returned_at = models.DateTimeField(blank=True, null=True)
+    overdue = models.BooleanField(default=False)
+    canceled = models.BooleanField(default=False)
+    picked_up = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.account.username} - {self.due_date}"
 
-class ReservedItem(models.Model):
+class ReservedItem(models.Model): # Representa os itens reservados
     reservation = models.ForeignKey(LoanReservation, on_delete=models.CASCADE, related_name="reserved_items")
     book = models.ForeignKey(Book, on_delete=models.CASCADE)
     quantity = models.PositiveBigIntegerField()
