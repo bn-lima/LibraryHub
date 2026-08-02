@@ -1,10 +1,23 @@
 from rest_framework.views import APIView
 from rest_framework import status, permissions
-from rest_framework.generics import RetrieveAPIView
+from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
 from library.services import get_book_by_id
 from .services import get_loan_by_account, get_active_reservation
-from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer, LoanDetailSerializer
+from .models import LoanReservation
+from .pagination import LoanReservationsPagination
+from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer, LoanDetailSerializer, LoanReservationsSerializer
+
+class LoanDetailView(APIView): # View responsável por retornar os detalhes do loan do usuário
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, *args, **kwargs):
+
+        loan = get_loan_by_account(request.user) # Pega o loan do usuário logado
+
+        response_serializer = LoanDetailSerializer(loan)
+
+        return Response({"loan": response_serializer.data}, status=status.HTTP_200_OK)
 
 class AddBookToLoanView(APIView): # View responsável por adicionar um livro ao loan
     permission_classes = [permissions.IsAuthenticated]
@@ -88,13 +101,11 @@ class CancelLoanReservationView(APIView): # View responsável por cancelar um lo
 
         return Response({"message": "Reservation cancelled successfully"}, status=status.HTTP_200_OK)
 
-class LoanDetailView(APIView): # View responsável por retornar os detalhes do loan do usuário
+class LoanReservationsView(ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = LoanReservationsSerializer
+    queryset = LoanReservation.objects.all()
+    pagination_class = LoanReservationsPagination
 
-    def get(self, request, *args, **kwargs):
-
-        loan = get_loan_by_account(request.user) # Pega o loan do usuário logado
-
-        response_serializer = LoanDetailSerializer(loan)
-
-        return Response({"loan": response_serializer.data}, status=status.HTTP_200_OK)
+    def get_queryset(self):
+        return LoanReservation.objects.filter(account=self.request.user)

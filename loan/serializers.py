@@ -1,6 +1,23 @@
 from rest_framework import serializers
 from .services import get_loan_by_account, has_reached_loan_limit, add_book_to_loan, is_book_in_loan, remove_loan_item_from_loan, reserve_items, restore_reserved_items_to_stock
-from .models import Loan, LoanItem
+from .models import Loan, LoanItem, LoanReservation, ReservedItem
+
+class LoanItemsSerializer(serializers.ModelSerializer): # Mostra os itens de um determinado loan
+    book_name = serializers.SerializerMethodField()
+    # ADICIONAR CAMPO DE IMAGEM
+    class Meta:
+        model = LoanItem
+        exclude = ("loan",)
+
+    def get_book_name(self, obj):
+        return str(obj.book.name)
+
+class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan
+    items = LoanItemsSerializer(many=True)
+
+    class Meta:
+        model = Loan
+        exclude = ("account", "active")
 
 class QuantitySerializer(serializers.Serializer): # Valida quantidade
     quantity = serializers.IntegerField(default=1)
@@ -90,19 +107,8 @@ class CancelLoanReservationSerializer(serializers.Serializer): # Serializer resp
 
         return loan_reservation
 
-class LoanItemsSerializer(serializers.ModelSerializer): # Mostra os itens de um determinado loan
-    book_name = serializers.SerializerMethodField()
-    # ADICIONAR CAMPO DE IMAGEM
-    class Meta:
-        model = LoanItem
-        exclude = ("loan",)
-
-    def get_book_name(self, obj):
-        return str(obj.book.name)
-
-class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan
-    items = LoanItemsSerializer(many=True)
+class LoanReservationsSerializer(serializers.ModelSerializer): # Mostra TODOS os loans do usuário
 
     class Meta:
-        model = Loan
-        exclude = ("account", "active")
+        model = LoanReservation
+        exclude = ("loan", "account")
