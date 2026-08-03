@@ -1,12 +1,12 @@
 from rest_framework.views import APIView
 from rest_framework import status, permissions
-from rest_framework.generics import ListAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.response import Response
 from library.services import get_book_by_id
 from .services import get_loan_by_account, get_active_reservation
 from .models import LoanReservation
 from .pagination import LoanReservationsPagination
-from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer, LoanDetailSerializer, LoanReservationsSerializer
+from .serializers import QuantitySerializer, AddBookToLoanSerializer, RemoveBookFromLoanSerializer, ReserveLoanSerializer, CancelLoanReservationSerializer, LoanDetailSerializer, LoanReservationsSerializer, LoanReservationDetailSerializer
 
 class LoanDetailView(APIView): # View responsável por retornar os detalhes do loan do usuário
     permission_classes = [permissions.IsAuthenticated]
@@ -109,3 +109,8 @@ class LoanReservationsView(ListAPIView):
 
     def get_queryset(self):
         return LoanReservation.objects.filter(account=self.request.user)
+
+class LoanReservationDetailView(RetrieveAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = LoanReservationDetailSerializer
+    queryset = LoanReservation.objects.all()

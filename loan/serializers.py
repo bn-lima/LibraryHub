@@ -108,7 +108,33 @@ class CancelLoanReservationSerializer(serializers.Serializer): # Serializer resp
         return loan_reservation
 
 class LoanReservationsSerializer(serializers.ModelSerializer): # Mostra TODOS os loans do usuário
+    reservation_id = serializers.SerializerMethodField()
 
     class Meta:
         model = LoanReservation
-        exclude = ("loan", "account")
+        fields = ("reservation_id", "created_at", "due_date",)
+
+    def get_reservation_id(self, obj):
+        return int(obj.id)
+
+class ReservedItemsSerializer(serializers.ModelSerializer): # Mostra os itens de um loan específico
+
+    class Meta:
+        model = ReservedItem
+        exclude = ("reservation",)
+
+class LoanReservationDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan específico
+    reserved_items = ReservedItemsSerializer(many=True) # Itens do loan
+
+    class Meta:
+        model = LoanReservation
+        fields = [
+    "created_at",
+    "due_date",
+    "returned",
+    "returned_at",
+    "overdue",
+    "canceled",
+    "picked_up",
+    "reserved_items"
+]

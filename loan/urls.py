@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AddBookToLoanView, RemoveBookFromLoanView ,ReserveLoanView, CancelLoanReservationView, LoanDetailView, LoanReservationsView
+from .views import AddBookToLoanView, RemoveBookFromLoanView ,ReserveLoanView, CancelLoanReservationView, LoanDetailView, LoanReservationsView, LoanReservationDetailView
 
 urlpatterns = [
     path("book/<int:pk>/", include([
@@ -11,5 +11,6 @@ urlpatterns = [
     path("reserve/", ReserveLoanView.as_view(), name="reserve"),
     path("cancel/", CancelLoanReservationView.as_view(), name="cancel"),
 
-    path("reservations/", LoanReservationsView.as_view(), name="reservations")
+    path("reservations/", LoanReservationsView.as_view(), name="reservations"),
+    path("reservation/<int:pk>/detail/", LoanReservationDetailView.as_view(), name="reservation_detail")
 ]
