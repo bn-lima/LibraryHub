@@ -73,7 +73,7 @@ class ReserveLoanView(APIView): # View responsável por reservar um loan
         account = request.user
         loan = get_loan_by_account(account)
 
-        if not loan:
+        if not loan.items.exists():
             return Response({"detail": "The loan has no books"}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = ReserveLoanSerializer(data={}, context={"account": account, "loan": loan})
@@ -101,7 +101,7 @@ class CancelLoanReservationView(APIView): # View responsável por cancelar um lo
 
         return Response({"message": "Reservation cancelled successfully"}, status=status.HTTP_200_OK)
 
-class LoanReservationsView(ListAPIView):
+class LoanReservationsView(ListAPIView): # Mostra as reservas de um usuário
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = LoanReservationsSerializer
     queryset = LoanReservation.objects.all()
@@ -110,7 +110,7 @@ class LoanReservationsView(ListAPIView):
     def get_queryset(self):
         return LoanReservation.objects.filter(account=self.request.user)
 
-class LoanReservationDetailView(RetrieveAPIView):
+class LoanReservationDetailView(RetrieveAPIView): # Mostra os detalhes de uma reserva
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = LoanReservationDetailSerializer
     queryset = LoanReservation.objects.all()

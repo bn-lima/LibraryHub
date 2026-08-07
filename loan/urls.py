@@ -7,10 +7,10 @@ urlpatterns = [
         path("remove/", RemoveBookFromLoanView.as_view(), name="remove")
     ])),
 
-    path("detail/", LoanDetailView.as_view(), name="detail"),
-    path("reserve/", ReserveLoanView.as_view(), name="reserve"),
-    path("cancel/", CancelLoanReservationView.as_view(), name="cancel"),
+    path("detail/", LoanDetailView.as_view(), name="detail"), # Mostra os detalhes de um loan
+    path("reserve/", ReserveLoanView.as_view(), name="reserve"), # Reserva um loan
+    path("cancel/", CancelLoanReservationView.as_view(), name="cancel"), # Cancela um loan
 
-    path("reservations/", LoanReservationsView.as_view(), name="reservations"),
-    path("reservation/<int:pk>/detail/", LoanReservationDetailView.as_view(), name="reservation_detail")
+    path("reservations/", LoanReservationsView.as_view(), name="reservations"), # Mostra todas as reservas do usuário
+    path("reservation/<int:pk>/detail/", LoanReservationDetailView.as_view(), name="reservation_detail") # Mostra os detalhes de uma reserva
 ]
