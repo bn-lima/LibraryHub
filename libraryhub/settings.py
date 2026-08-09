@@ -141,3 +141,8 @@ SIMPLE_JWT = {
 
 # Email
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Media
+
+MEDIA_ROOT = BASE_DIR / "libraryhub/media"
+MEDIA_URL = "/media/"

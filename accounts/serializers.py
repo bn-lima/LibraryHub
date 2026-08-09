@@ -1,41 +1,89 @@
 from rest_framework import serializers
 from .models import Account, ResetPasswordToken
-from .validators import PASSWORD_VALIDATOR
-from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email, validate_reset_token, deactivate_all_account_reset_tokens, revoke_all_account_refresh_tokens
-from .email import send_password_reset_email
+from .validators import PASSWORD_VALIDATOR, USERNAME_VALIDATOR
+from .services import authenticate_account, generate_auth_tokens, expire_reset_tokens, count_account_active_reset_tokens, get_account_by_email, validate_reset_token, deactivate_all_account_reset_tokens, revoke_all_account_refresh_tokens, create_register_token, count_active_register_tokens, get_and_validate_register_token, clear_account_registration_state
+from .email import send_password_reset_email, send_email_confirmation
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
-class RegisterSerializer(serializers.ModelSerializer): # Serializer responsável por registrar um usuário
+class RegisterAccountSerializer(serializers.Serializer):  # Valida os dados necessários para solicitar o registro de uma conta
+    email = serializers.EmailField(max_length=250, required=True)
+    username = serializers.CharField(max_length=150, required=True, validators=[USERNAME_VALIDATOR])
+    password = serializers.CharField(max_length=128, required=True)
     confirm_password = serializers.CharField(max_length=128, required=True)
-
-    class Meta:
-        model = Account
-        fields = ["username", "email", "password", "confirm_password"]
-
-        extra_kwargs = { # Adiciona parâmetros extras nos campos password e confirm_password
-            "confirm_password": {"validators": [PASSWORD_VALIDATOR], "write_only": True},
-            "password": {"validators": [PASSWORD_VALIDATOR], "write_only": True}
-        }
 
     def validate(self, data):
 
-        if data["password"] != data["confirm_password"]: # Verifica se a senha e confirmar senha são iguais
+        if data.get("password") != data.get("confirm_password"):
             raise serializers.ValidationError("Passwords do not match")
-        
-        return data
-    
-    def create(self, validated_data):
-        # Remove password e confirm_password dos dados validados
-        password = validated_data.pop("password")
-        validated_data.pop("confirm_password")
 
-        account = Account.objects.create(**validated_data) # Cria uma instância de Account
-        account.set_password(password) # Define password de forma segura na instância
+        account = get_account_by_email(data.get("email")) # Busca uma conta pelo email informado
+
+        if account and account.active: # Verifica se a conta existe e já está ativa
+            raise serializers.ValidationError("An account with this email already exists")
+
+        if not account: # Caso a conta não exista
+            data["account_exists"] = False # Informa que a conta não existe
+
+        else: # Caso a conta exista
+            account.expire_register_tokens() # Invalida tokens de confirmação expirados
+            if count_active_register_tokens(account) >=3: # Verifica se a conta possui 3 ou mais tokens de confirmação ativos
+                raise serializers.ValidationError("Too many active confirmation tokens, try again later")
+            
+            data["account_exists"] = True # Informa que a conta existe
+            data["account"] = account # Adiciona a conta aos dados validados
+
+        return data
+
+    def save(self, **kwargs):
+        account_exists = self.validated_data.pop("account_exists") # Obtém e remove a informação sobre a existência da conta
+        password = self.validated_data.pop("password")
+        self.validated_data.pop("confirm_password")
+
+        if not account_exists: # Caso a conta não exista
+
+            account = Account.objects.create(**self.validated_data) # Cria uma nova conta
+            account.set_password(password)  # Define a senha da conta
+            account.save()
+
+            register_token = create_register_token(account) # Cria um token de confirmação
+
+        else: # Caso a conta exista
+            account = self.validated_data.get("account") # Obtém a conta existente
+            account.set_password(password) # Define a nova senha da conta
+            account.save()
+
+            register_token = create_register_token(account) # Cria um novo token de confirmação
+
+        send_email_confirmation(account.email, register_token.key) # Envia o email de confirmação para o usuário
+
+        return register_token.key # Retorna a chave do token de confirmação
+
+class ConfirmAccountActivationSerializer(serializers.Serializer): # Serializer responsável por ativar a conta do usuário
+
+    def validate(self, data):
+
+        str_register_token = self.context.get("register_token") # Pega a string de register token passado no context
+
+        register_token = get_and_validate_register_token(str_register_token) # Valida a string de register token e retorna o objeto do banco
+
+        if not register_token: # Retorna erro caso register token seja inválido
+            raise serializers.ValidationError("Invalid register Token")
+
+        data["register_token"] = register_token # Adiciona register token nos dados validados
+        return data
+
+    def save(self, **kwargs):
+        register_token = self.validated_data.get("register_token")
+        account = register_token.account # Pega a conta associada a register token
+        # Marca a conta como ativa e salva
+        account.active = True
         account.save()
 
+        clear_account_registration_state(account)
+
         return account
-    
+                
 class LoginSerializer(serializers.Serializer): # Serializer responsável por logar um usuário
     email = serializers.EmailField(max_length=250, required=True)
     password = serializers.CharField(max_length=128, required=True)
@@ -46,6 +94,9 @@ class LoginSerializer(serializers.Serializer): # Serializer responsável por log
 
         if not account:
             raise serializers.ValidationError("Invalid credentials")
+
+        if not account.active:
+            raise serializers.ValidationError("Account is not active")
         
         access_token, refresh_token = generate_auth_tokens(account) # Cria refresh token e access token para o usuário
 

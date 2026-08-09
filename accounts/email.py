@@ -22,3 +22,14 @@ If you didn't request a password reset, you can safely ignore this email.
     )
 
     email_message.send()
+
+def send_email_confirmation(email, register_token):
+    link = f"http://0.0.0.0:8000/account/activate/{register_token}/"
+
+    email_message = EmailMessage(
+    subject = "Confirm your email",
+    body = f"Click the link below to confirm your email:\n{link}",
+    to=[email]
+    )
+
+    email_message.send()

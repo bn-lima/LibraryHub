@@ -1,19 +1,33 @@
 from rest_framework.views import APIView
-from .serializers import RegisterSerializer, LoginSerializer, PasswordResetRequestSerializer, RefreshAccessTokenSerializer, ForgotPasswordRequestSerializer, ResetPasswordSerializer
+from .serializers import ConfirmAccountActivationSerializer, LoginSerializer, PasswordResetRequestSerializer, RefreshAccessTokenSerializer, ForgotPasswordRequestSerializer, ResetPasswordSerializer, RegisterAccountSerializer
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from .services import revoke_all_account_refresh_tokens
 
-class RegisterView(APIView): # View responsável por registrar um usuário
+class RegisterAccountView(APIView): # Envia email de confirmação para o usuário
     permission_classes = [permissions.AllowAny]
 
     def post(self, request, *args, **kwargs):
-        serializer = RegisterSerializer(data=request.data)
+        serializer = RegisterAccountSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
-        return Response({"message": "Account created successfully"}, status=status.HTTP_201_CREATED)
-    
+        return Response({"message": "A confirmation email was sent to you"}, status=status.HTTP_200_OK)
+
+class ConfirmAccountActivationView(APIView): # View responsável ativar a conta do usuário
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, register_token, *args, **kwargs):
+
+        if not register_token:
+            return Response({"detail": "register_token is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ConfirmAccountActivationSerializer(data={}, context={"register_token": register_token})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Account activated successfully"}, status=status.HTTP_200_OK)
+
 class LoginView(APIView): # View responsável por logar um usuário
     permission_classes = [permissions.AllowAny]
 

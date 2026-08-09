@@ -1,4 +1,4 @@
-from .models import Account, ResetPasswordToken
+from .models import Account, ResetPasswordToken, RegisterToken
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
@@ -60,3 +60,31 @@ def revoke_all_account_refresh_tokens(account): # Invalida todos os refresh toke
     
     for token in tokens:
         BlacklistedToken.objects.get_or_create(token=token) # Adiciona o token à blacklist
+
+def create_register_token(account): # Cria token de registro para o usuário
+    return RegisterToken.objects.create(account=account)
+
+def count_active_register_tokens(account): # Conta quantos tokens de registro ativos tem um usuário
+    return account.register_tokens.filter(active=True).count()
+
+def get_and_validate_register_token(str_register_token):
+
+    try:
+        uuid_register_token = uuid.UUID(str_register_token)
+    except ValueError:
+        return None
+
+    try:
+        register_token = RegisterToken.objects.get(key=uuid_register_token)
+    except RegisterToken.DoesNotExist:
+        return None
+
+    if not register_token.active or register_token.expired:
+        return None
+
+    return register_token
+
+def clear_account_registration_state(account):
+    account.register_tokens.filter(active=True, expired=False).update(active=False)
+    account.scheduled_deletion_at = None
+    account.save()
