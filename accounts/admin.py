@@ -3,7 +3,7 @@ from .models import Account, ResetPasswordToken, RegisterToken
 
 @admin.register(Account)
 class AccountAdmin(admin.ModelAdmin):
-    list_display = ["profile", "username", "email", "role", "active"]
+    list_display = ["profile", "username", "email", "role", "active", "scheduled_deletion_at"]
     search_fields = ["username", "email", "role"]
 
 @admin.register(ResetPasswordToken)

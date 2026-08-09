@@ -8,6 +8,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 
 class RegisterAccountSerializer(serializers.Serializer):  # Valida os dados necessários para solicitar o registro de uma conta
     email = serializers.EmailField(max_length=250, required=True)
+    profile = serializers.ImageField(required=False)
     username = serializers.CharField(max_length=150, required=True, validators=[USERNAME_VALIDATOR])
     password = serializers.CharField(max_length=128, required=True)
     confirm_password = serializers.CharField(max_length=128, required=True)
