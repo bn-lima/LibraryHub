@@ -10,8 +10,8 @@ class RegisterAccountSerializer(serializers.Serializer):  # Valida os dados nece
     email = serializers.EmailField(max_length=250, required=True)
     profile = serializers.ImageField(required=False)
     username = serializers.CharField(max_length=150, required=True, validators=[USERNAME_VALIDATOR])
-    password = serializers.CharField(max_length=128, required=True)
-    confirm_password = serializers.CharField(max_length=128, required=True)
+    password = serializers.CharField(max_length=128, required=True, validators=[PASSWORD_VALIDATOR])
+    confirm_password = serializers.CharField(max_length=128, required=True, validators=[PASSWORD_VALIDATOR])
 
     def validate(self, data):
 
