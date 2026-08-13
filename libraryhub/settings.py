@@ -14,20 +14,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv()
 
-# Render
-RENDER_POSTGRES_DB = os.getenv("RENDER_POSTGRES_DB")
-RENDER_POSTGRES_USER = os.getenv("RENDER_POSTGRES_USER")
-RENDER_POSTGRES_PASSWORD = os.getenv("RENDER_POSTGRES_PASSWORD")
-RENDER_POSTGRES_HOST = os.getenv("RENDER_POSTGRES_HOST")
-RENDER_POSTGRES_PORT = os.getenv("RENDER_POSTGRES_PORT")
-
+POSTGRES_DB=os.getenv("POSTGRES_DB  ")
+POSTGRES_USER=os.getenv("POSTGRES_USER")
+POSTGRES_HOST=os.getenv("POSTGRES_HOST")
+POSTGRES_PORT=os.getenv("POSTGRES_PORT")
+POSTGRES_PASSWORD=os.getenv("POSTGRES_PASSWORD")
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "libraryhub-wxyf.onrender.com"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
 # Application definition
 
@@ -40,11 +38,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'rest_framework_simplejwt.token_blacklist',
-    'corsheaders'
+    'control_panel'
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -80,11 +77,11 @@ WSGI_APPLICATION = 'libraryhub.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': RENDER_POSTGRES_DB,
-        'USER': RENDER_POSTGRES_USER,
-        'PASSWORD': RENDER_POSTGRES_PASSWORD,
-        'HOST': RENDER_POSTGRES_HOST,
-        'PORT': RENDER_POSTGRES_PORT
+        'NAME': POSTGRES_DB,
+        'USER': POSTGRES_USER,
+        'PASSWORD': POSTGRES_PASSWORD,
+        'HOST': POSTGRES_HOST,
+        'PORT': POSTGRES_PORT
     }
 }
 
@@ -145,9 +142,7 @@ SIMPLE_JWT = {
 # Email
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# Cors
-CORS_ALLOW_ALL_ORIGINS = True
-
 # Media
+
 MEDIA_ROOT = BASE_DIR / "libraryhub/media"
 MEDIA_URL = "/media/"
