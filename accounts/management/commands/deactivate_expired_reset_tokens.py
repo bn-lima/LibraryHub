@@ -6,4 +6,11 @@ class Command(BaseCommand):
     help = "Desativa todos os reset tokens expirados"
 
     def handle(self, *args, **options):
-        ResetPasswordToken.objects.filter(expires_at__lte=timezone.now()).update(expired=True, active=False)
+        ResetPasswordToken.objects.filter(
+            active=True,
+            expired=False,
+            expires_at__lte=timezone.now()
+        ).update(
+            active=False,
+            expired=True
+        )

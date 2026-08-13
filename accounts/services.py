@@ -1,4 +1,4 @@
-from .models import Account, ResetPasswordToken
+from .models import Account, ResetPasswordToken, RegisterToken, PendingRegistration
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
@@ -60,3 +60,35 @@ def revoke_all_account_refresh_tokens(account): # Invalida todos os refresh toke
     
     for token in tokens:
         BlacklistedToken.objects.get_or_create(token=token) # Adiciona o token à blacklist
+
+def create_register_token(account): # Cria token de registro para o usuário
+    return RegisterToken.objects.create(account=account)
+
+def count_active_register_tokens(pending_registration): # Conta quantos tokens de registro ativos tem um usuário
+    return pending_registration.register_tokens.filter(active=True).count()
+
+def get_and_validate_register_token(str_register_token):
+
+    try:
+        uuid_register_token = uuid.UUID(str_register_token) # Converte a chave recebida para UUID
+    except ValueError:
+        return None # Retorna None caso a chave não seja um UUID válido
+
+    try:
+        register_token = RegisterToken.objects.get(key=uuid_register_token) # Busca o token pelo UUID
+    except RegisterToken.DoesNotExist:
+        return None # Retorna None caso a chave não seja um UUID válido
+
+    if not register_token.active or register_token.expired:
+        return None
+
+    return register_token
+
+def clear_pending_registration_state(pending_registration): # Inativa o registro pendente e seus tokens de registro
+    pending_registration.register_tokens.filter(active=True, expired=False).update(active=False)
+    pending_registration.active = False 
+    pending_registration.save() 
+
+def get_pending_registration_by_email(email): # Pega ou cria um registro pendente ativo com o email informado
+    registration, _ = PendingRegistration.objects.get_or_create(email=email, active=True)
+    return registration 

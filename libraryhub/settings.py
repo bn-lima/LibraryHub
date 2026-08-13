@@ -147,3 +147,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Cors
 CORS_ALLOW_ALL_ORIGINS = True
+
+# Media
+MEDIA_ROOT = BASE_DIR / "libraryhub/media"
+MEDIA_URL = "/media/"
