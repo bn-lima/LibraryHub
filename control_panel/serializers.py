@@ -1,7 +1,9 @@
 from rest_framework import serializers
 from accounts.models import Account
+from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
+from accounts.services import revoke_all_account_refresh_tokens
 
-class AccountsListSerializer(serializers.ModelSerializer):
+class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
     
     class Meta:
@@ -11,7 +13,7 @@ class AccountsListSerializer(serializers.ModelSerializer):
     def get_account_id(self, obj):
         return int(obj.id)
 
-class AccountDetailSerializer(serializers.ModelSerializer):
+class AccountDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de uma conta
     account_id = serializers.SerializerMethodField()
 
     class Meta:
@@ -20,3 +22,45 @@ class AccountDetailSerializer(serializers.ModelSerializer):
 
     def get_account_id(self, obj):
         return int(obj.id)
+
+class UpdateAccountSerializer(serializers.ModelSerializer): # View responsável por atualizar dados de uma conta
+    confirmation_password = serializers.CharField(max_length=128, required=True, write_only=True)
+
+    class Meta:
+        model = Account
+        fields = ("confirmation_password", "username", "email", "role", "password", "profile")
+
+        extra_kwargs = { # Define os atributos dos campos
+            "username": {
+                "required":False,
+                "validators": [USERNAME_VALIDATOR]
+            },
+            "email": {
+                "required":False
+            },
+            "password": {
+                "required":False,
+                "validators": [PASSWORD_VALIDATOR]
+            }
+        }
+
+    def validate(self, data):
+        authenticated_account = self.context.get("authenticated_account")
+        # # Verifica se a senha de confirmação está correta
+        if  not authenticated_account.check_password(data.get("confirmation_password")):
+            raise serializers.ValidationError("Invalid confirmation_password")
+        # Verifica se já existe uma conta com o username informado
+        if Account.objects.filter(username=data.get("username")).exists():
+            raise serializers.ValidationError("An account with this username already exists")
+
+        return data
+
+    def save(self, **kwargs):
+        self.validated_data.pop("confirmation_password")
+        password = self.validated_data.pop("password", None) # Remove password dos dados validados
+
+        if password:
+            self.instance.set_password(password) # Define nova senha
+            revoke_all_account_refresh_tokens(self.instance) # Invalida todos os refresh_tokens da conta
+
+        return super().save(**kwargs)
