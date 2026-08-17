@@ -42,10 +42,15 @@ class UpdateAccountView(APIView): # Atualiza dados de uma conta
 
 # PendingRegistration
 
-class RegistrationsRequestsListView(ListAPIView):
+class RegistrationsRequestsListView(ListAPIView): # Lista as requisições de registro
     permission_classes = [permissions.IsAdminUser]
     queryset = PendingRegistration.objects.all()
     serializer_class = RegistrationsRequestsSerializer
     pagination_class = PendingRegistrationPagination
     filter_backends = [DjangoFilterBackend]
     filterset_class = PendingRegistrationFilter
+
+class RegistrationRequestDetailView(RetrieveAPIView): # Mostra os detalhes de uma requisição de registro
+    permission_classes = [permissions.IsAdminUser]
+    queryset = PendingRegistration.objects.all()
+    serializer_class = RegistrationsRequestsSerializer

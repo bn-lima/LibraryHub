@@ -65,7 +65,7 @@ class UpdateAccountSerializer(serializers.ModelSerializer): # View responsável 
 
         return super().save(**kwargs)
 
-class RegistrationsRequestsSerializer(serializers.ModelSerializer):
+class RegistrationsRequestsSerializer(serializers.ModelSerializer): # Serializa objetos de PendingRegistration
     registration_id = serializers.SerializerMethodField()
 
     class Meta:
