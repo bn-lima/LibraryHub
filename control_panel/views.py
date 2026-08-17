@@ -3,13 +3,14 @@ from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from accounts.models import Account
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer
-from .pagination import AccountsListPagination
-from.filters import AccountsListFilter
+from accounts.models import Account, PendingRegistration
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer
+from .pagination import AccountsListPagination, PendingRegistrationPagination
+from .filters import AccountsListFilter, PendingRegistrationFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .services import get_account_by_id
 
+# Account
 class AccountsListView(ListAPIView): # Mostra uma lista de contas
     permission_classes = [permissions.IsAdminUser]
     queryset = Account.objects.all()
@@ -38,3 +39,13 @@ class UpdateAccountView(APIView): # Atualiza dados de uma conta
         serializer.save()
 
         return Response({"message": "Account updated successfully"}, status=status.HTTP_200_OK)
+
+# PendingRegistration
+
+class RegistrationsRequestsListView(ListAPIView):
+    permission_classes = [permissions.IsAdminUser]
+    queryset = PendingRegistration.objects.all()
+    serializer_class = RegistrationsRequestsSerializer
+    pagination_class = PendingRegistrationPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = PendingRegistrationFilter

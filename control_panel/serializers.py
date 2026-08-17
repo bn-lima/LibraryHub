@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from accounts.models import Account
+from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 
@@ -64,3 +64,13 @@ class UpdateAccountSerializer(serializers.ModelSerializer): # View responsável 
             revoke_all_account_refresh_tokens(self.instance) # Invalida todos os refresh_tokens da conta
 
         return super().save(**kwargs)
+
+class RegistrationsRequestsSerializer(serializers.ModelSerializer):
+    registration_id = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PendingRegistration
+        fields = "__all__"
+
+    def get_registration_id(self, obj):
+        return int(obj.id)

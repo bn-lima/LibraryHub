@@ -47,6 +47,7 @@ def get_expiration_date():
 
 class PendingRegistration(models.Model): # Novo modelo de register token
     email = models.EmailField(max_length=250)
+    created_at = models.DateTimeField(auto_now_add=True)
     expired = models.BooleanField(default=False)
     expires_at = models.DateTimeField(default=get_expiration_date)
     active = models.BooleanField(default=True)
