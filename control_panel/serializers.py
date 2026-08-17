@@ -2,6 +2,7 @@ from rest_framework import serializers
 from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
+from library.models import Book
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -73,4 +74,14 @@ class RegistrationsRequestsSerializer(serializers.ModelSerializer): # Serializa 
         fields = "__all__"
 
     def get_registration_id(self, obj):
+        return int(obj.id)
+
+class BooksListSerializer(serializers.ModelSerializer): # Lista os livros
+    book_id = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Book
+        fields = ("name", "category", "quantity", "active", "book_id")
+
+    def get_book_id(self, obj):
         return int(obj.id)

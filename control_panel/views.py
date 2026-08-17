@@ -4,9 +4,10 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer
-from .pagination import AccountsListPagination, PendingRegistrationPagination
-from .filters import AccountsListFilter, PendingRegistrationFilter
+from library.models import Book
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer
+from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination
+from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .services import get_account_by_id
 
@@ -41,7 +42,6 @@ class UpdateAccountView(APIView): # Atualiza dados de uma conta
         return Response({"message": "Account updated successfully"}, status=status.HTTP_200_OK)
 
 # PendingRegistration
-
 class RegistrationsRequestsListView(ListAPIView): # Lista as requisições de registro
     permission_classes = [permissions.IsAdminUser]
     queryset = PendingRegistration.objects.all()
@@ -54,3 +54,18 @@ class RegistrationRequestDetailView(RetrieveAPIView): # Mostra os detalhes de um
     permission_classes = [permissions.IsAdminUser]
     queryset = PendingRegistration.objects.all()
     serializer_class = RegistrationsRequestsSerializer
+
+# Library
+class BooksListView(ListAPIView): # Lista os livros
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Book.objects.all()
+    serializer_class = BooksListSerializer
+    pagination_class = BookListPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = BookListFilter
+
+    def list(self, request, *args, **kwargs):
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        return super().list(request, *args, **kwargs)

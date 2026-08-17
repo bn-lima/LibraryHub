@@ -38,7 +38,9 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'rest_framework_simplejwt.token_blacklist',
-    'control_panel'
+    'control_panel',
+    'library',
+    'django_filters',
 ]
 
 MIDDLEWARE = [

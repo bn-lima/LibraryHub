@@ -6,9 +6,14 @@ class AccountsListPagination(PageNumberPagination):
     page_size_query_param = "page_size"
     page_query_param = "page"
 
-
 class PendingRegistrationPagination(PageNumberPagination):
     page_size  = 15
     max_page_size = 100
     page_size_query_param = "page_size"
     page_query_param = "page"
+
+class BookListPagination(PageNumberPagination):
+    page_size = 15
+    page_query_param = "page"
+    max_page_size = 100
+    page_size_query_param = "page_size"
