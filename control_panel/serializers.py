@@ -76,6 +76,7 @@ class RegistrationsRequestsSerializer(serializers.ModelSerializer): # Serializa 
     def get_registration_id(self, obj):
         return int(obj.id)
 
+#Book
 class BooksListSerializer(serializers.ModelSerializer): # Lista os livros
     book_id = serializers.SerializerMethodField()
 
@@ -86,7 +87,7 @@ class BooksListSerializer(serializers.ModelSerializer): # Lista os livros
     def get_book_id(self, obj):
         return int(obj.id)
 
-class BookDetailSerializer(serializers.ModelSerializer):
+class BookDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um livro
     book_id = serializers.SerializerMethodField()
 
     class Meta:
@@ -96,7 +97,7 @@ class BookDetailSerializer(serializers.ModelSerializer):
     def get_book_id(self, obj):
         return int(obj.id)
 
-class RegisterBookSerializer(serializers.ModelSerializer):
+class BookSerializer(serializers.ModelSerializer): # Registra e Atualiza dados de um livro
 
     class Meta:
         model = Book

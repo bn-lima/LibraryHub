@@ -1,11 +1,11 @@
 from django.shortcuts import render
-from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView, UpdateAPIView
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, RegisterBookSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -66,31 +66,42 @@ class BooksListView(ListAPIView): # Lista os livros
 
     def list(self, request, *args, **kwargs):
         if request.user.role != "Employee":
-            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
 
         return super().list(request, *args, **kwargs)
 
-class BookDetailView(RetrieveAPIView):
+class BookDetailView(RetrieveAPIView): # Mostra os detalhes de um livro
     permission_classes = [permissions.IsAuthenticated]
     queryset = Book.objects.all()
     serializer_class = BookDetailSerializer
 
     def retrieve(self, request, *args, **kwargs):
         if request.user.role != "Employee":
-            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
 
         return super().retrieve(request, *args, **kwargs)
 
-class RegisterBookView(APIView):
+class RegisterBookView(APIView): # Registra um livro no sistema
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
 
         if request.user.role != "Employee":
-            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
 
-        serializer = RegisterBookSerializer(data=request.data)
+        serializer = BookSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
         return Response({"message": "Book registered successfully"}, status=status.HTTP_201_CREATED)
+
+class UpdateBookView(UpdateAPIView): # Atualiza dados de um livro
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Book.objects.all()
+    serializer_class = BookSerializer
+
+    def update(self, request, *args, **kwargs):
+        if request.user.role != "Employee":
+            return Response({"You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        return super().update(request, *args, **kwargs)
