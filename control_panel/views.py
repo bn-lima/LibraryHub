@@ -5,11 +5,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .services import get_account_by_id
+from loan.models import Loan
 
 # Account
 class AccountsListView(ListAPIView): # Mostra uma lista de contas
@@ -105,3 +106,15 @@ class UpdateBookView(UpdateAPIView): # Atualiza dados de um livro
             return Response({"You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
 
         return super().update(request, *args, **kwargs)
+
+# Loan
+
+class LoanListView(ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Loan.objects.all()
+    serializer_class = LoanListSerializer
+
+    def list(self, request, *args, **kwargs):
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+        return super().list(request, *args, **kwargs)

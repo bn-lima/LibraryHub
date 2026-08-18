@@ -3,6 +3,7 @@ from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
+from loan.models import Loan
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -102,3 +103,15 @@ class BookSerializer(serializers.ModelSerializer): # Registra e Atualiza dados d
     class Meta:
         model = Book
         fields = '__all__'
+
+# Loan
+
+class LoanListSerializer(serializers.ModelSerializer):
+    account_email = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Loan
+        fields = '__all__'
+
+    def get_account_email(self, obj):
+        return str(obj.account.email)
