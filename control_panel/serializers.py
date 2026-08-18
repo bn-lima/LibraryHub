@@ -95,3 +95,9 @@ class BookDetailSerializer(serializers.ModelSerializer):
 
     def get_book_id(self, obj):
         return int(obj.id)
+
+class RegisterBookSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Book
+        fields = '__all__'

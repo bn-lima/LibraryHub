@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, RegisterBookSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -80,3 +80,17 @@ class BookDetailView(RetrieveAPIView):
             return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
 
         return super().retrieve(request, *args, **kwargs)
+
+class RegisterBookView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        serializer = RegisterBookSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Book registered successfully"}, status=status.HTTP_201_CREATED)

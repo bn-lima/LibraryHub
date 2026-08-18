@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView
 
 urlpatterns = [
     path("accounts/", AccountsListView.as_view(), name="accounts"), # Mostra uma lista de contas
@@ -18,6 +18,7 @@ urlpatterns = [
 
     path("book/", include([
         path("list/", BooksListView.as_view(), name="list"), # Lista os livros
-        path("<int:pk>/detail/", BookDetailView.as_view(), name="detail")
+        path("<int:pk>/detail/", BookDetailView.as_view(), name="detail"), # Mostra os detalhes de um livro
+        path("register/", RegisterBookView.as_view(), name="register")
     ]))
 ]
