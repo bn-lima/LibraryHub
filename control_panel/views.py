@@ -6,8 +6,8 @@ from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
 from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer
-from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination
-from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter
+from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
+from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .services import get_account_by_id
 from loan.models import Loan
@@ -113,6 +113,9 @@ class LoanListView(ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
     queryset = Loan.objects.all()
     serializer_class = LoanListSerializer
+    pagination_class = LoanListPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = LoanListFilter
 
     def list(self, request, *args, **kwargs):
         if request.user.role != "Employee":
