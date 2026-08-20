@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -109,7 +109,7 @@ class UpdateBookView(UpdateAPIView): # Atualiza dados de um livro
 
 # Loan
 
-class LoanListView(ListAPIView):
+class LoanListView(ListAPIView): # Mostra uma lista de loans
     permission_classes = [permissions.IsAuthenticated]
     queryset = Loan.objects.all()
     serializer_class = LoanListSerializer
@@ -121,3 +121,13 @@ class LoanListView(ListAPIView):
         if request.user.role != "Employee":
             return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
         return super().list(request, *args, **kwargs)
+
+class LoanDetailView(RetrieveAPIView): # Mostra os detalhes de um loan
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Loan.objects.all()
+    serializer_class = LoanDetailSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+        return super().retrieve(request, *args, **kwargs)

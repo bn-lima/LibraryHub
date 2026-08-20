@@ -1,19 +1,19 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView
 
 urlpatterns = [
     path("accounts/", AccountsListView.as_view(), name="accounts"), # Mostra uma lista de contas
 
     path("account/", include([
         path("<int:pk>/", include([
-            path("detail/", AccountDetailView.as_view(), name="detail"), # Mostra os detalhes de uma conta
-            path("update/", UpdateAccountView.as_view(), name="update") # Atualiza os dados de uma conta
+            path("detail/", AccountDetailView.as_view(), name="account_detail"), # Mostra os detalhes de uma conta
+            path("update/", UpdateAccountView.as_view(), name="account_update") # Atualiza os dados de uma conta
         ])),
     ])),   
 
     path("request-registration/", include([ # Mostra os registros pendentes
         path("list/", RegistrationsRequestsListView.as_view(), name="list"), # Lista as requisições de registro
-        path("<int:pk>/detail/", RegistrationRequestDetailView.as_view(), name="detail") # Mostra os detalhes de uma requisção de registro
+        path("<int:pk>/detail/", RegistrationRequestDetailView.as_view(), name="request_registration_detail") # Mostra os detalhes de uma requisção de registro
     ])),
 
     path("book/", include([
@@ -21,12 +21,13 @@ urlpatterns = [
         path("register/", RegisterBookView.as_view(), name="register"), # Registra um livro no sistema
 
         path("<int:pk>/", include([
-            path("detail/", BookDetailView.as_view(), name="detail"), # Mostra os detalhes de um livro
-            path("update/", UpdateBookView.as_view(), name="update") # Atualiza os dados de um livro
+            path("detail/", BookDetailView.as_view(), name="book_detail"), # Mostra os detalhes de um livro
+            path("update/", UpdateBookView.as_view(), name="book_update") # Atualiza os dados de um livro
         ])),
     ])),
 
     path("loan/", include([
-        path("list/", LoanListView.as_view(), name="list")
-    ]))
+        path("list/", LoanListView.as_view(), name="loan_list"), # Mostra uma lista de loans
+        path("<int:pk>/detail/", LoanDetailView.as_view(), name="loan_detail") # Mostra os detalhes de um loan
+    ])),
 ]

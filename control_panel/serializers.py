@@ -3,7 +3,7 @@ from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
-from loan.models import Loan
+from loan.models import Loan, LoanItem
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -106,7 +106,7 @@ class BookSerializer(serializers.ModelSerializer): # Registra e Atualiza dados d
 
 # Loan
 
-class LoanListSerializer(serializers.ModelSerializer):
+class LoanListSerializer(serializers.ModelSerializer): # Mostra uma lista de loans
     account_email = serializers.SerializerMethodField()
 
     class Meta:
@@ -115,3 +115,24 @@ class LoanListSerializer(serializers.ModelSerializer):
 
     def get_account_email(self, obj):
         return str(obj.account.email)
+
+class LoanItemsSerializer(serializers.ModelSerializer): # Mostra todos os itens de determinado loan
+    book_name = serializers.SerializerMethodField()
+    is_book_active = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LoanItem
+        exclude = ("loan",)
+
+    def get_book_name(self, obj):
+        return str(obj.book.name)
+
+    def get_is_book_active(self, obj):
+        return bool(obj.book.active)
+    
+class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan
+    items = LoanItemsSerializer(many=True) # Lista os itens do loan
+
+    class Meta:
+        model = Loan
+        fields = ("active", "created_at", "items")
