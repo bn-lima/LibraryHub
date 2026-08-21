@@ -44,7 +44,7 @@ class AddBookToLoanSerializer(serializers.Serializer): # Adiciona o livro no loa
         if not book.active: # Retorna erro caso o livro esteja inativo
             raise serializers.ValidationError("This book is inactive")
 
-        if has_reached_loan_limit(loan): # Verifica se o limite de livros do loan foi atingido (3 livros por loan)
+        if has_reached_loan_limit(loan, quantity): # Verifica se o limite de livros do loan foi atingido (3 livros por loan)
             raise serializers.ValidationError("Loan limit reached")
 
         loan_item = add_book_to_loan(book, quantity, loan) # Adiciona o livro ao loan

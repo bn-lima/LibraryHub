@@ -32,13 +32,17 @@ def add_book_to_loan(book, quantity, loan): # Adiciona o livro no loan
     loan_item.save()
     return loan_item
 
-def has_reached_loan_limit(loan): # Retorna verdadeiro se o loan atingir o limite de 3 itens
-    items_quantity = 0 # Armazena a quantidade total de livros no loan
+def has_reached_loan_limit(loan, quantity): # Retorna verdadeiro se o loan atingir o limite de 3 itens
+    items_quantity = quantity # Armazena a quantidade total de livros no loan
 
-    for item in loan.items.all(): # Percorre todos os itens do loan
-        items_quantity += item.quantity # Soma a quantidade de cada livro
+    if loan.items.exists():
+        for item in loan.items.all(): # Percorre todos os itens do loan
+            items_quantity += item.quantity # Soma a quantidade de cada livro
 
-        if items_quantity >= 3: # Verifica se o limite de livros foi atingido
+            if items_quantity > 3: # Verifica se o limite de livros foi atingido
+                return True
+    else:
+        if quantity > 3:
             return True
 
     return False # Retorna falso caso o limite não tenha sido atingido
