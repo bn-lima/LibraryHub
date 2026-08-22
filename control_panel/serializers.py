@@ -136,3 +136,28 @@ class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de
     class Meta:
         model = Loan
         fields = ("active", "created_at", "items")
+
+class LoanToggleStatusSerializer(serializers.Serializer): # Atualiza o status do loan
+    active = serializers.BooleanField(required=True) # Recebe o novo status que será aplicado ao loan
+
+    def validate(self, data):
+        loan = self.context.get("loan") # Recupera o empréstimo enviado pelo contexto da view
+
+        if loan.active and data.get("active") == True: # Verifica se o empréstimo já está ativo e o usuário tentou ativá-lo novamente
+            raise serializers.ValidationError("This loan is already active")
+
+        if not loan.active and data.get("active") == False: # Verifica se o empréstimo já está inativo e o usuário tentou desativá-lo novamente
+            raise serializers.ValidationError("This loan is already deactivated")
+
+        if data.get("active") and Loan.objects.filter(account=loan.account, active=True).exclude(pk=loan.pk).exists(): # Verifica se o usuário já possui outro empréstimo ativo
+            raise serializers.ValidationError("This user already has an active loan")
+
+        data["loan"] = loan
+        return data
+
+    def save(self, **kwargs):
+        loan = self.validated_data.get("loan")
+
+        loan.active = self.validated_data.get("active") # Atualiza o status do empréstimo com o novo valor recebido
+        loan.save()
+        return loan
