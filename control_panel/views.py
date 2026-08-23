@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -174,3 +174,33 @@ class AddNewItemToLoanView(APIView): # Adiciona livro ao loan
         serializer.save()
 
         return Response({"message": "Book added to loan successfully"}, status=status.HTTP_201_CREATED)
+
+class DeleteItemFromLoanView(APIView): # Remove livros do loan
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, book_id, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        loan = get_loan_by_id(pk) # Pega o loan com pk passado no path
+
+        if not loan:
+            return Response({"detail": "loan not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        book = get_book_by_id(book_id) # Pega book com book_id passado no path
+
+        if not book:
+            return Response({"detail": "book not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = DeleteItemFromLoanSerializer(data=request.data, context= {"loan":loan, "book":book})
+        serializer.is_valid(raise_exception=True)
+        quantity_decreased = serializer.save()
+
+        if not quantity_decreased: # Devolve respostas personalizadas de acordo com a quantidade removida
+            return Response({"message": "Book completely removed from loan"}, status=status.HTTP_200_OK)
+        return Response({"message": "The book quantity was decreased from serializer"}, status=status.HTTP_200_OK)
+
+
+
+# AJUSTAR A LÓGICA DE RESERVA DE ITENS (NÃO VERIFICA SE TEM ESTOQUE SUFICIENTE)
