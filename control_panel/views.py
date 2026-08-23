@@ -5,11 +5,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
-from .services import get_account_by_id, get_loan_by_id
+from .services import get_account_by_id, get_loan_by_id, get_book_by_id
 from loan.models import Loan
 
 # Account
@@ -150,3 +150,27 @@ class LoanToggleStatusView(APIView): # Atualiza o status do loan
         serializer.save()
 
         return Response({"message": "Loan status updated successfully"}, status=status.HTTP_200_OK)
+
+class AddNewItemToLoanView(APIView): # Adiciona livro ao loan
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, book_id, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        loan = get_loan_by_id(pk) # Pega o loan com pk passado no path
+
+        if not loan:
+            return Response({"detail": "loan not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        book = get_book_by_id(book_id) # Pega book com book_id passado no path
+
+        if not book:
+            return Response({"detail": "book not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = AddNewItemToLoanSerializer(data=request.data, context={"loan":loan, "book":book})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Book added to loan successfully"}, status=status.HTTP_201_CREATED)

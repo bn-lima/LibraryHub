@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView
 
 urlpatterns = [
     path("accounts/", AccountsListView.as_view(), name="accounts"), # Mostra uma lista de contas
@@ -31,7 +31,11 @@ urlpatterns = [
 
         path("<int:pk>/", include([
             path("detail/", LoanDetailView.as_view(), name="loan_detail"), # Mostra os detalhes de um loan
-            path("toggle-status/", LoanToggleStatusView.as_view(), name="toggle-status") # Atualiza o status do loan
+            path("toggle-status/", LoanToggleStatusView.as_view(), name="toggle-status"), # Atualiza o status do loan
+
+            path("book/<int:book_id>/", include([
+                path("add/", AddNewItemToLoanView.as_view(), name="add_book_to_loan")
+            ])),
         ])),
     ])),
 ]

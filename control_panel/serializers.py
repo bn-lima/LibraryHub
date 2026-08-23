@@ -4,6 +4,7 @@ from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
 from loan.models import Loan, LoanItem
+from loan.services import add_book_to_loan
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -161,3 +162,36 @@ class LoanToggleStatusSerializer(serializers.Serializer): # Atualiza o status do
         loan.active = self.validated_data.get("active") # Atualiza o status do empréstimo com o novo valor recebido
         loan.save()
         return loan
+
+class AddNewItemToLoanSerializer(serializers.Serializer): # Adiciona book no loan
+    quantity = serializers.IntegerField(default=1)
+
+    def validate(self, data):
+        book = self.context.get("book")
+        loan = self.context.get("loan")
+
+        if data.get("quantity") <= 0: # Verifica se a quantidade é válida 
+            raise serializers.ValidationError("Invalid quantity")
+
+        if loan.remove_inactive_loan_items(): # Remove os livos inativos do loan
+            raise serializers.ValidationError("Inactive books have been removed from the loan")
+        
+        if not book.active: # Verifica se o livro está ativo
+            raise serializers.ValidationError("This book is not active")
+
+        data["loan"] = loan
+        data["book"] = book
+        return data
+
+    def create(self, validated_data):
+        quantity = validated_data.get("quantity")
+        book = validated_data.get("book")
+        loan = validated_data.get("loan")
+
+        loan_item = add_book_to_loan(book, quantity, loan) # Adiciona o livro ao loan
+
+        if not loan_item: # Retorna erro caso não haja cópias suficientes disponíveis
+            raise serializers.ValidationError("Not enough copies available")
+
+        return loan_item
+        
