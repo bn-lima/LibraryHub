@@ -5,7 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer
+
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -201,6 +202,25 @@ class DeleteItemFromLoanView(APIView): # Remove livros do loan
             return Response({"message": "Book completely removed from loan"}, status=status.HTTP_200_OK)
         return Response({"message": "The book quantity was decreased from serializer"}, status=status.HTTP_200_OK)
 
+class CreateAccountLoanView(APIView): # Pega ou cria um loan de uma conta específica
+    permission_classes = [permissions.IsAuthenticated]
 
+    def post(self, request, pk, *args, **kwargs):
 
-# AJUSTAR A LÓGICA DE RESERVA DE ITENS (NÃO VERIFICA SE TEM ESTOQUE SUFICIENTE)
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        account = get_account_by_id(pk) # Verifica se a conta existe
+
+        if not account:
+            return Response({"detail": "Account not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = CreateAccountLoanSerializer(data={}, context={"account":account})
+        serializer.is_valid(raise_exception=True)
+        loan, is_loan_newly_created = serializer.save()
+
+        response_serializer = LoanDetailSerializer(instance=loan) # Serializa loan
+
+        if is_loan_newly_created: # Devolve respostas personalizadas caso o loan exista ou não
+            return Response({"message": "Loan was created successfully", "loan": response_serializer.data})
+        return Response({"message": "This user already has an active loan", "loan":response_serializer.data})

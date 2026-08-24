@@ -133,10 +133,22 @@ class LoanItemsSerializer(serializers.ModelSerializer): # Mostra todos os itens 
     
 class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan
     items = LoanItemsSerializer(many=True) # Lista os itens do loan
+    loan_id = serializers.SerializerMethodField()
+    owner_id = serializers.SerializerMethodField()
+    owner_email = serializers.SerializerMethodField()
 
     class Meta:
         model = Loan
-        fields = ("active", "created_at", "items")
+        fields = ("loan_id", "active", "created_at", "owner_id", "owner_email", "items")
+
+    def get_loan_id(self, obj):
+        return int(obj.id)
+
+    def get_owner_id(self, obj):
+        return int(obj.account.id)
+
+    def get_owner_email(self, obj):
+        return str(obj.account.email)
 
 class LoanToggleStatusSerializer(serializers.Serializer): # Atualiza o status do loan
     active = serializers.BooleanField(required=True) # Recebe o novo status que será aplicado ao loan
@@ -224,3 +236,20 @@ class DeleteItemFromLoanSerializer(serializers.Serializer): # Remove livros do l
         quantity = self.validated_data.get("quantity")
 
         return remove_loan_item_from_loan(loan_item, quantity) # Remove a quantidade de livros do loan
+
+class CreateAccountLoanSerializer(serializers.Serializer): # Cria ou pega um loan existente de determinada conta
+
+    def validate(self, data):
+        account = self.context.get("account")
+
+        loan, created = Loan.objects.get_or_create(account=account, active=True)
+
+        data["is_loan_newly_created"] = created
+        data["loan"] = loan
+        return data
+
+    def save(self, **kwargs):
+        is_loan_newly_created = self.validated_data.get("is_loan_newly_created")
+        loan = self.validated_data.get("loan")
+
+        return loan, is_loan_newly_created

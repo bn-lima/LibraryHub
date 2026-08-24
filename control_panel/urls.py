@@ -1,10 +1,11 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView
 
 urlpatterns = [
-    path("accounts/", AccountsListView.as_view(), name="accounts"), # Mostra uma lista de contas
-
     path("account/", include([
+        
+        path("list/", AccountsListView.as_view(), name="accounts"),
+
         path("<int:pk>/", include([
             path("detail/", AccountDetailView.as_view(), name="account_detail"), # Mostra os detalhes de uma conta
             path("update/", UpdateAccountView.as_view(), name="account_update") # Atualiza os dados de uma conta
@@ -28,6 +29,10 @@ urlpatterns = [
 
     path("loan/", include([
         path("list/", LoanListView.as_view(), name="loan_list"), # Mostra uma lista de loans
+
+        path("account/<int:pk>/", include([
+            path("create/", CreateAccountLoanView.as_view(), name="create_account_loan") # Pega ou cria um loan para uma conta
+        ])),
 
         path("<int:pk>/", include([
             path("detail/", LoanDetailView.as_view(), name="loan_detail"), # Mostra os detalhes de um loan
