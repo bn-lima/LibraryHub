@@ -224,3 +224,24 @@ class CreateAccountLoanView(APIView): # Pega ou cria um loan de uma conta espec�
         if is_loan_newly_created: # Devolve respostas personalizadas caso o loan exista ou não
             return Response({"message": "Loan was created successfully", "loan": response_serializer.data})
         return Response({"message": "This user already has an active loan", "loan":response_serializer.data})
+
+class AccountLoansListView(ListAPIView): # Lista os loans de um usuário
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Loan.objects.all()
+    serializer_class = LoanListSerializer
+    pagination_class = LoanListPagination           
+
+    def list(self, request, *args, **kwargs):
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        account = Account.objects.filter(id=kwargs.get("pk")).first() # Busca id com id específico
+
+        if not account: # Retorna erro caso não encontre
+            return Response({"message": "account not found"}, status=status.HTTP_404_NOT_FOUND)
+        
+        return super().list(request, *args, **kwargs)
+
+    def get_queryset(self): # Retorna queryset personalizado
+
+        return Loan.objects.filter(account__id=self.kwargs.get("pk")) # Retorna os loans da conta
