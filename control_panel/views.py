@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer
 
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
@@ -238,10 +238,36 @@ class AccountLoansListView(ListAPIView): # Lista os loans de um usuário
         account = Account.objects.filter(id=kwargs.get("pk")).first() # Busca id com id específico
 
         if not account: # Retorna erro caso não encontre
-            return Response({"message": "account not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "account not found"}, status=status.HTTP_404_NOT_FOUND)
         
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self): # Retorna queryset personalizado
 
         return Loan.objects.filter(account__id=self.kwargs.get("pk")) # Retorna os loans da conta
+
+class CreateAccountLoanReservationView(APIView): # Cria uma reserva de loan para o usuário
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, loan_id, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        account = get_account_by_id(pk) # Pega conta pelo id
+
+        if not account:
+            return Response({"detail": "account not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        loan = get_loan_by_id(loan_id) # Pega loan pelo id
+
+        if not loan:
+            return Response({"detail": "loan not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = CreateAccountLoanReservationSerializer(data={}, context={"account":account, "loan":loan})
+        serializer.is_valid(raise_exception=True)
+        loan_reservation = serializer.save()
+
+        response_serializer = LoanReservationDetailSerializer(instance=loan_reservation)
+
+        return Response({"message": "Reservation was created successfully", "loan_reservation": response_serializer.data})

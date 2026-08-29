@@ -58,16 +58,22 @@ def create_loan_reservation(loan, account):
     return LoanReservation.objects.create(account=account, loan=loan)
 
 @transaction.atomic
-def reserve_items(loan, account):
-    loan_reservation = create_loan_reservation(loan, account)
-
+def reserve_items(loan, account): # Reserva itens do loan
     items = loan.items.select_for_update()   
 
     for item in items:
 
         if item.quantity > item.book.quantity:
-            raise Exception({"detail": "Insufficient stock", "book_name": item.book.name})
-            
+            return False, ({
+                "detail": "Insufficient stock",
+                "book_name": item.book.name,
+                "stock_quantity": item.book.quantity,
+                "loan_quantity": item.quantity
+            })
+        
+    loan_reservation = create_loan_reservation(loan, account) # Cria a reserva após todas as validações
+    # Cria os itens reservados e atualiza o estoque
+    for item in items:
         ReservedItem.objects.create(
             reservation = loan_reservation,
             book = item.book,
@@ -75,14 +81,17 @@ def reserve_items(loan, account):
         )
 
         book = item.book
-        book.quantity -= item.quantity
+        book.quantity -= item.quantity # Diminui a quantidade reservada do estoque
 
-        if book.quantity == 0:
+        if book.quantity == 0: # Desativa o livro quando o estoque chega a zero
             book.active=False
     
-        book.save(update_fields=["quantity"])
+        book.save(update_fields=["quantity"]) # Salva a nova quantidade do estoque
 
-    return loan_reservation
+    loan.active = False
+    loan.save(update_fields=["active"]) # Desativa o loan após a reserva
+
+    return True, loan_reservation
 
 def get_active_reservation(account): # Pega a reserva ativa do usuário
     return account.reservations.filter(

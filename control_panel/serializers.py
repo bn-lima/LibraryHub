@@ -3,8 +3,8 @@ from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
-from loan.models import Loan, LoanItem
-from loan.services import add_book_to_loan, remove_loan_item_from_loan
+from loan.models import Loan, LoanItem, LoanReservation
+from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -253,3 +253,42 @@ class CreateAccountLoanSerializer(serializers.Serializer): # Cria ou pega um loa
         loan = self.validated_data.get("loan")
 
         return loan, is_loan_newly_created
+
+class CreateAccountLoanReservationSerializer(serializers.Serializer): # Cria uma reserva de loan para o usuário
+
+    def validate(self, data):
+        account = self.context.get("account")
+
+        if account.reservations.filter(returned=False, canceled=False).exists(): # Verifica se o usuário tem uma reserva de loan ativa
+            raise serializers.ValidationError("This user already has an active reservation")
+
+        loan = self.context.get("loan") # Pega conta passada no context
+
+        if loan.account != account: # Retorna erro caso o usuário não seja o dono do loan
+            raise serializers.ValidationError("This user is not the loan owner")
+
+        if not loan.active: # Retorna erro caso o loan não esteja ativo
+            raise serializers.ValidationError("This loan is not active")
+        
+        return data
+
+    def create(self, validated_data):
+        account = self.context.get("account")
+        loan = self.context.get("loan")
+
+        success, loan_reservation = reserve_items(loan, account) # Reserva itens do loan
+
+        if not success: # Retorna erro caso não tenha estoque suficiente
+            raise serializers.ValidationError(loan_reservation)
+
+        return loan_reservation
+
+class LoanReservationDetailSerializer(serializers.ModelSerializer):
+    loan = LoanDetailSerializer()
+
+    class Meta:
+        model = LoanReservation
+        fields = '__all__'
+
+    def get_loan_id(self, obj):
+        return int(obj.id)

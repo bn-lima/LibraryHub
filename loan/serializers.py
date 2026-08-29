@@ -92,7 +92,10 @@ class ReserveLoanSerializer(serializers.Serializer): # Serializer responsável p
         account = self.context.get("account")
         loan = self.context.get("loan")
 
-        loan_reservation = reserve_items(loan, account)
+        success = loan_reservation = reserve_items(loan, account)
+
+        if not success:
+            raise serializers.ValidationError(loan_reservation)
 
         return loan_reservation
 
