@@ -22,14 +22,11 @@ class LoanItem(models.Model): # Representa um livro pertencente a um empréstimo
     book = models.ForeignKey(Book, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField(default=1)
 
-def get_due_date():
-    return timezone.now() + timedelta(days=7)
-
 class LoanReservation(models.Model): # Representa os itens reservados
     loan = models.ForeignKey(Loan, on_delete=models.CASCADE)
     account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name="reservations")
     created_at = models.DateTimeField(auto_now_add=True)
-    due_date = models.DateTimeField(default=get_due_date)
+    due_date = models.DateTimeField(blank=True, null=True)
     returned = models.BooleanField(default=False)
     returned_at = models.DateTimeField(blank=True, null=True)
     overdue = models.BooleanField(default=False)
@@ -38,6 +35,14 @@ class LoanReservation(models.Model): # Representa os itens reservados
 
     def __str__(self):
         return f"{self.account.username} - {self.due_date}"
+
+    def mark_as_picked_up(self):
+        self.picked_up = True
+        self.save(update_fields=["picked_up"])
+
+    def set_due_date(self):
+        self.due_date = timezone.now() + timedelta(days=7)
+        self.save(update_fields=["due_date"])
 
 class ReservedItem(models.Model): # Representa os itens reservados
     reservation = models.ForeignKey(LoanReservation, on_delete=models.CASCADE, related_name="reserved_items")

@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView, MarkReservationAsPickedUpView
 
 urlpatterns = [
     path("account/", include([
@@ -35,7 +35,7 @@ urlpatterns = [
             path("list/", AccountLoansListView.as_view(), name="list"), # Lista os loans de uma conta específica
 
             path("account-loan/<int:loan_id>/", include([
-                path("create-reservation/", CreateAccountLoanReservationView.as_view(), name="create_account_reservation")
+                path("reservation/", CreateAccountLoanReservationView.as_view(), name="create_account_reservation")
             ]))
         ])),
 
@@ -46,6 +46,12 @@ urlpatterns = [
             path("book/<int:book_id>/", include([
                 path("add/", AddNewItemToLoanView.as_view(), name="add_book_to_loan"), # Adiciona livro ao loan
                 path("remove/", DeleteItemFromLoanView.as_view(), name="remove_book_to_loan") # Remove livro ao loan
+            ])),
+        ])),
+
+        path("loan-reservation/", include([
+            path("<int:pk>/", include([
+                path("pickup/", MarkReservationAsPickedUpView.as_view(), name="pickup"), # Marca a reserva como retirada
             ])),
         ])),
     ])),

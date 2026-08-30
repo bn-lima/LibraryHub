@@ -292,3 +292,28 @@ class LoanReservationDetailSerializer(serializers.ModelSerializer):
 
     def get_loan_id(self, obj):
         return int(obj.id)
+
+class MarkReservationAsPickedUpSerializer(serializers.Serializer): # Marca a reserva como retirada
+
+    def validate(self, data):
+        loan_reservation = self.context.get("loan_reservation")
+        
+        if loan_reservation.picked_up: # Verifica se a reserva já foi retirada
+            raise serializers.ValidationError("This loan reservation was already picked up")
+
+        if loan_reservation.returned: # Verifica se a reserva retornou
+            raise serializers.ValidationError("This loan_reservation was already returned")
+
+        if loan_reservation.canceled: # Verifica se a reserva está cancelada
+            raise serializers.ValidationError("This loan_reservation is canceled")
+
+        data["loan_reservation"] = loan_reservation
+        return data
+
+    def save(self, **kwargs):
+        loan_reservation = self.validated_data.get("loan_reservation")
+
+        loan_reservation.mark_as_picked_up() # Marca como retirado
+        loan_reservation.set_due_date() # Seta prazo de devolução 
+
+        return loan_reservation

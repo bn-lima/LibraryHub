@@ -5,12 +5,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer
 
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
 from django_filters.rest_framework import DjangoFilterBackend
-from .services import get_account_by_id, get_loan_by_id, get_book_by_id
+from .services import get_account_by_id, get_loan_by_id, get_book_by_id, get_loan_reservation_by_id
 from loan.models import Loan
 
 # Account
@@ -271,3 +271,22 @@ class CreateAccountLoanReservationView(APIView): # Cria uma reserva de loan para
         response_serializer = LoanReservationDetailSerializer(instance=loan_reservation)
 
         return Response({"message": "Reservation was created successfully", "loan_reservation": response_serializer.data})
+
+class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        loan_reservation = get_loan_reservation_by_id(pk) # Pega reserva pelo id
+
+        if not loan_reservation:
+            return Response({"detail": "Loan reservation not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = MarkReservationAsPickedUpSerializer(data={}, context={"loan_reservation": loan_reservation})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "The reservation was picked up successfully"}, status=status.HTTP_200_OK)
