@@ -3,7 +3,7 @@ from accounts.models import Account, PendingRegistration
 from accounts.constants import AccountRole
 from library.models import Book
 from library.constants import BookCategory
-from loan.models import Loan
+from loan.models import Loan, LoanReservation
 
 class AccountsListFilter(FilterSet): # Filtro de contas
 
@@ -39,7 +39,7 @@ class BookListFilter(FilterSet): # Filtro de livros
         model = Book
         fields = '__all__'
 
-class LoanListFilter(FilterSet):
+class LoanListFilter(FilterSet): # Filtro de loans
     account_email = filters.CharFilter(field_name="account__email")
     active = filters.BooleanFilter()
     created_at = filters.DateTimeFilter()
@@ -47,3 +47,20 @@ class LoanListFilter(FilterSet):
     class Meta:
         model = Loan
         fields = ("account__email", "active", "created_at")
+
+class LoanReservationsListFilter(FilterSet): # Filtro de reservas
+
+    loan = filters.NumberFilter()
+    account_email = filters.CharFilter(field_name="account__email")
+    account_username = filters.CharFilter(field_name="account__username")
+    created_at = filters.DateTimeFilter()
+    due_date = filters.DateTimeFilter()
+    returned = filters.BooleanFilter()
+    returned_at = filters.DateTimeFilter()
+    overdue = filters.BooleanFilter()
+    canceled = filters.BooleanFilter()
+    picked_up = filters.BooleanFilter()
+
+    class Meta:
+        model = LoanReservation
+        fields = '__all__'

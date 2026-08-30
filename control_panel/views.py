@@ -5,13 +5,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer
-
-from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination
-from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer, LoanReservationsListSerializer
+from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination, LoanReservationsListPagination
+from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter, LoanReservationsListFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from .services import get_account_by_id, get_loan_by_id, get_book_by_id, get_loan_reservation_by_id
-from loan.models import Loan
+from loan.models import Loan, LoanReservation
 
 # Account
 class AccountsListView(ListAPIView): # Mostra uma lista de contas
@@ -271,6 +270,20 @@ class CreateAccountLoanReservationView(APIView): # Cria uma reserva de loan para
         response_serializer = LoanReservationDetailSerializer(instance=loan_reservation)
 
         return Response({"message": "Reservation was created successfully", "loan_reservation": response_serializer.data})
+
+class LoanReservationsListView(ListAPIView): # Lista as reservass
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = LoanReservation.objects.all()
+    serializer_class = LoanReservationsListSerializer
+    pagination_class = LoanReservationsListPagination
+    filter_backends = [DjangoFilterBackend]
+    filterset_classe = LoanReservationsListFilter
+
+    def list(self, request, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+        return super().list(request, *args, **kwargs)
 
 class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
     permission_classes = [permissions.IsAuthenticated]

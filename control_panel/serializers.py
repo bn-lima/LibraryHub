@@ -293,6 +293,12 @@ class LoanReservationDetailSerializer(serializers.ModelSerializer):
     def get_loan_id(self, obj):
         return int(obj.id)
 
+class LoanReservationsListSerializer(serializers.ModelSerializer): # Lista as reservas
+
+    class Meta:
+        model = LoanReservation
+        fields = '__all__'
+
 class MarkReservationAsPickedUpSerializer(serializers.Serializer): # Marca a reserva como retirada
 
     def validate(self, data):
