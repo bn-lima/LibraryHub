@@ -14,6 +14,13 @@ class Loan(models.Model): # Representa um empréstimo realizado por um usuário
 
         return removed_items > 0
 
+    def total_items(self): # Devolve a quantidade de livros no loan
+        items_quantity = 0
+        for item in self.items.all():
+            items_quantity += item.quantity
+
+        return items_quantity
+
     def __str__(self):
         return f"{self.account.email} - {self.created_at}"
 

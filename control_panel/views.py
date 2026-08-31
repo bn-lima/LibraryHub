@@ -271,7 +271,7 @@ class CreateAccountLoanReservationView(APIView): # Cria uma reserva de loan para
 
         return Response({"message": "Reservation was created successfully", "loan_reservation": response_serializer.data})
 
-class LoanReservationsListView(ListAPIView): # Lista as reservass
+class LoanReservationsListView(ListAPIView): # Lista as reservas
     permission_classes = [permissions.IsAuthenticated]
     queryset = LoanReservation.objects.all()
     serializer_class = LoanReservationsListSerializer
@@ -285,6 +285,17 @@ class LoanReservationsListView(ListAPIView): # Lista as reservass
             return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
         return super().list(request, *args, **kwargs)
 
+class LoanReservationDetailView(RetrieveAPIView): # Mostra os detalhes de uma reserva
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = LoanReservation.objects.all()
+    serializer_class = LoanReservationDetailSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+        return super().retrieve(self, *args, **kwargs)
+        
 class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
     permission_classes = [permissions.IsAuthenticated]
 

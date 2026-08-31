@@ -3,7 +3,7 @@ from accounts.models import Account, PendingRegistration
 from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
-from loan.models import Loan, LoanItem, LoanReservation
+from loan.models import Loan, LoanItem, LoanReservation, ReservedItem
 from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
@@ -298,6 +298,39 @@ class LoanReservationsListSerializer(serializers.ModelSerializer): # Lista as re
     class Meta:
         model = LoanReservation
         fields = '__all__'
+
+class LoanReservedItemsSerializer(serializers.ModelSerializer): # Mostra os itens de uma reserva
+    book_name = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = ReservedItem
+        exclude = ("reservation",)
+
+    def get_book_name(self, obj):
+        return str(obj.book.name)
+
+class LoanReservationDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de uma reserva
+    reserved_items = LoanReservedItemsSerializer(many=True)
+    total_items = serializers.SerializerMethodField() # Total de itens da reserva
+
+    class Meta:
+        model = LoanReservation
+        fields = (
+    "loan",
+    "account",
+    "created_at",
+    "due_date",
+    "returned",
+    "returned_at",
+    "overdue",
+    "canceled",
+    "picked_up",
+    "total_items",
+    "reserved_items"
+)   
+
+    def get_total_items(self, obj):
+        return int(obj.loan.total_items())
 
 class MarkReservationAsPickedUpSerializer(serializers.Serializer): # Marca a reserva como retirada
 
