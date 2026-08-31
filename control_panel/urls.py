@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView, MarkReservationAsPickedUpView, LoanReservationsListView, LoanReservationDetailView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView, MarkReservationAsPickedUpView, LoanReservationsListView, LoanReservationDetailView, MarkReservationAsReturnedView
 
 urlpatterns = [
     path("account/", include([
@@ -55,6 +55,7 @@ urlpatterns = [
             path("<int:pk>/", include([
                 path("detail/", LoanReservationDetailView.as_view(), name="detail"), # Mostra os detalhes de uma reserva
                 path("pickup/", MarkReservationAsPickedUpView.as_view(), name="pickup"), # Marca a reserva como retirada
+                path("return/", MarkReservationAsReturnedView.as_view(), name="return_loan_reservation") # Retorna uma reserva
             ])),
         ])),
     ])),

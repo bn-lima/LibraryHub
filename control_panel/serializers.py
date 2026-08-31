@@ -5,6 +5,7 @@ from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
 from loan.models import Loan, LoanItem, LoanReservation, ReservedItem
 from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items
+from django.utils import timezone
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -362,5 +363,32 @@ class MarkReservationAsPickedUpSerializer(serializers.Serializer): # Marca a res
 
         loan_reservation.mark_as_picked_up() # Marca como retirado
         loan_reservation.set_due_date() # Seta prazo de devolução 
+
+        return loan_reservation
+
+class MarkReservationAsReturnedSerializer(serializers.Serializer): # Marca uma reserva como retornada
+
+    def validate(self, data):
+        loan_reservation = self.context.get("loan_reservation")
+
+        if loan_reservation.returned: # Verifica se a reserva já foi retornada
+            raise serializers.ValidationError("This reservation was already returned")
+
+        if loan_reservation.canceled: # Verifica se a reserva está cancelada
+            raise serializers.ValidationError("This reservation is canceled")
+
+        if loan_reservation.due_date < timezone.now(): # Verifica se a reserva está atrasada
+            loan_reservation.overdue = True # Marca como atrasada
+            loan_reservation.save()
+
+        data["loan_reservation"] = loan_reservation
+        return data
+
+    def save(self, **kwargs):
+        loan_reservation = self.validated_data.get("loan_reservation")
+        # Marca a reserva como retornada e define a data de retorno
+        loan_reservation.returned = True
+        loan_reservation.returned_at = timezone.now()
+        loan_reservation.save()
 
         return loan_reservation

@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer, LoanReservationsListSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer, LoanReservationsListSerializer, MarkReservationAsReturnedSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination, LoanReservationsListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter, LoanReservationsListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -314,3 +314,22 @@ class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
         serializer.save()
 
         return Response({"message": "The reservation was picked up successfully"}, status=status.HTTP_200_OK)
+
+class MarkReservationAsReturnedView(APIView): # Marca uma reserva como retornada
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, *args, **kwargs):
+
+        if request.user.role != "Employee":
+            return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
+
+        loan_reservation = get_loan_reservation_by_id(pk) # Pega loan pelo id
+
+        if not loan_reservation:
+            return Response({"detail": "Loan reservation not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = MarkReservationAsReturnedSerializer(data={}, context={"loan_reservation": loan_reservation})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "Loan reservation was returned successfully"}, status=status.HTTP_200_OK)
