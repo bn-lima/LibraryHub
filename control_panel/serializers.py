@@ -109,10 +109,14 @@ class BookSerializer(serializers.ModelSerializer): # Registra e Atualiza dados d
 
 class LoanListSerializer(serializers.ModelSerializer): # Mostra uma lista de loans
     account_email = serializers.SerializerMethodField()
+    total_items = serializers.SerializerMethodField()
 
     class Meta:
         model = Loan
         fields = '__all__'
+
+    def get_total_items(self, obj):
+        return int(obj.total_items())
 
     def get_account_email(self, obj):
         return str(obj.account.email)
@@ -133,13 +137,14 @@ class LoanItemsSerializer(serializers.ModelSerializer): # Mostra todos os itens 
     
 class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de um loan
     items = LoanItemsSerializer(many=True) # Lista os itens do loan
+    total_items = serializers.SerializerMethodField()
     loan_id = serializers.SerializerMethodField()
     owner_id = serializers.SerializerMethodField()
     owner_email = serializers.SerializerMethodField()
 
     class Meta:
         model = Loan
-        fields = ("loan_id", "active", "created_at", "owner_id", "owner_email", "items")
+        fields = ("loan_id", "active", "created_at", "owner_id", "owner_email", "total_items", "items")
 
     def get_loan_id(self, obj):
         return int(obj.id)
@@ -149,6 +154,9 @@ class LoanDetailSerializer(serializers.ModelSerializer): # Mostra os detalhes de
 
     def get_owner_email(self, obj):
         return str(obj.account.email)
+
+    def get_total_items(self, obj):
+        return int(obj.total_items())
 
 class LoanToggleStatusSerializer(serializers.Serializer): # Atualiza o status do loan
     active = serializers.BooleanField(required=True) # Recebe o novo status que será aplicado ao loan
