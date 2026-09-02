@@ -6,6 +6,7 @@ from library.models import Book
 from loan.models import Loan, LoanItem, LoanReservation, ReservedItem
 from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items
 from django.utils import timezone
+from datetime import timedelta
 
 class AccountsListSerializer(serializers.ModelSerializer): # Mostra uma lista de contas
     account_id = serializers.SerializerMethodField()
@@ -389,6 +390,52 @@ class MarkReservationAsReturnedSerializer(serializers.Serializer): # Marca uma r
         # Marca a reserva como retornada e define a data de retorno
         loan_reservation.returned = True
         loan_reservation.returned_at = timezone.now()
+        loan_reservation.save()
+
+        return loan_reservation
+
+class ExtendLoanReservationDueDateSerializer(serializers.ModelSerializer): # Define um prazo de devolução personalizado
+    new_due_date = serializers.DateTimeField(required=True)
+    confirmation_password = serializers.CharField(required=True, write_only=True)
+    class Meta:
+        model = LoanReservation
+        fields = ("new_due_date", "confirmation_password")
+
+    def validate(self, data):
+        new_due_date = data.get("new_due_date")
+        loan_reservation = self.instance
+        authenticated_account = self.context.get("authenticated_account")
+
+        if not authenticated_account.check_password(data.get("confirmation_password")): # Verifica se a senha de confirmação está correta
+            raise serializers.ValidationError("Invalid confirmation_password")
+
+        if new_due_date < timezone.now(): # Verifica se o novo prazo é inferior ao dia de hoje
+            raise serializers.ValidationError("The due date cannot be in the past")
+
+        if new_due_date > (timezone.now() + timedelta(days=30)): # Verifica se o novo prazo é maior que 30 dias
+            raise serializers.ValidationError("The due date cannot exceed 30 days from today")
+
+        if loan_reservation.canceled: # Verifica se a reserva está cancelada
+            raise serializers.ValidationError("This reservation is canceled")
+
+        if loan_reservation.returned: # Verifica se a reserva já foi retornada
+            raise serializers.ValidationError("This reservation was already returned")
+
+        if loan_reservation.overdue: # Verifica se a reserva está marcada como atrasada
+            raise serializers.ValidationError("This reservation is overdue")
+        
+        elif loan_reservation.due_date < timezone.now(): # Verifica se a reserva está atrasada
+            loan_reservation.overdue = True # Marca a reserva como atrasada
+            loan_reservation.save()
+            raise serializers.ValidationError("This reservation is overdue")
+
+        data["loan_reservation"] = loan_reservation    
+        return data
+
+    def save(self, **kwargs):
+        loan_reservation = self.validated_data.get("loan_reservation")
+
+        loan_reservation.due_date = self.validated_data.get("new_due_date") # Define e salva o novo prazo
         loan_reservation.save()
 
         return loan_reservation
