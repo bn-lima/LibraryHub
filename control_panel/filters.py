@@ -37,7 +37,7 @@ class BookListFilter(FilterSet): # Filtro de livros
 
     class Meta:
         model = Book
-        fields = '__all__'
+        exclude = ("book_cover",)
 
 class LoanListFilter(FilterSet): # Filtro de loans
     account_email = filters.CharFilter(field_name="account__email")

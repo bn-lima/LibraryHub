@@ -86,7 +86,7 @@ class BooksListSerializer(serializers.ModelSerializer): # Lista os livros
 
     class Meta:
         model = Book
-        fields = ("book_id", "name", "category", "quantity", "active")
+        fields = ("book_cover", "book_id", "name", "category", "quantity", "active")
 
     def get_book_id(self, obj):
         return int(obj.id)
