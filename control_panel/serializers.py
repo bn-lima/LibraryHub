@@ -378,6 +378,9 @@ class MarkReservationAsReturnedSerializer(serializers.Serializer): # Marca uma r
         if loan_reservation.canceled: # Verifica se a reserva está cancelada
             raise serializers.ValidationError("This reservation is canceled")
 
+        if not loan_reservation.picked_up:
+            raise serializers.ValidationError("The items were not picked up")
+
         if loan_reservation.due_date < timezone.now(): # Verifica se a reserva está atrasada
             loan_reservation.overdue = True # Marca como atrasada
             loan_reservation.save()
@@ -391,6 +394,8 @@ class MarkReservationAsReturnedSerializer(serializers.Serializer): # Marca uma r
         loan_reservation.returned = True
         loan_reservation.returned_at = timezone.now()
         loan_reservation.save()
+
+        restore_reserved_items_to_stock(loan_reservation)
 
         return loan_reservation
 
