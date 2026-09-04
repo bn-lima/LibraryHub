@@ -1,5 +1,5 @@
 from django.urls import path, include
-from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView, MarkReservationAsPickedUpView, LoanReservationsListView, LoanReservationDetailView, MarkReservationAsReturnedView, ExtendLoanReservationDueDateView
+from .views import AccountsListView, AccountDetailView, UpdateAccountView, RegistrationsRequestsListView, RegistrationRequestDetailView, BooksListView, BookDetailView, RegisterBookView, UpdateBookView, LoanListView, LoanDetailView, LoanToggleStatusView, AddNewItemToLoanView, DeleteItemFromLoanView, CreateAccountLoanView, AccountLoansListView, CreateAccountLoanReservationView, MarkReservationAsPickedUpView, LoanReservationsListView, LoanReservationDetailView, MarkReservationAsReturnedView, ExtendLoanReservationDueDateView, CancelAccountReservationView
 
 urlpatterns = [
     path("account/", include([
@@ -56,7 +56,8 @@ urlpatterns = [
                 path("detail/", LoanReservationDetailView.as_view(), name="detail"), # Mostra os detalhes de uma reserva
                 path("pickup/", MarkReservationAsPickedUpView.as_view(), name="pickup"), # Marca a reserva como retirada
                 path("return/", MarkReservationAsReturnedView.as_view(), name="return_loan_reservation"), # Retorna uma reserva
-                path("extend/", ExtendLoanReservationDueDateView.as_view(), name="extend")
+                path("extend/", ExtendLoanReservationDueDateView.as_view(), name="extend"), # Define um prazo de devolução personalizado
+                path("cancel/", CancelAccountReservationView.as_view(), name="cancel_account_loan_reservation")
             ])),
         ])),
     ])),

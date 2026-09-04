@@ -1,5 +1,6 @@
 from .models import Loan, LoanItem, ReservedItem, LoanReservation
 from django.db import transaction
+from library.models import Book
 
 def get_loan_by_account(account):
     loan, _ = Loan.objects.get_or_create(account=account)
@@ -99,9 +100,12 @@ def get_active_reservation(account): # Pega a reserva ativa do usuário
         canceled=False,
     ).first()
 
+
+@transaction.atomic
 def restore_reserved_items_to_stock(loan_reservation): # Devolve itens reservados para o estoque
 
-    for item in loan_reservation.reserved_items.all():
-        book = item.book
+    for item in loan_reservation.reserved_items.all(): # Percorre todos os itens reservados
+        
+        book = Book.objects.select_for_update().get(id=item.book.id) # Bloqueia o livro para evitar alterações simultâneas no estoque
         book.quantity += item.quantity
-        book.save()
+        book.save(update_fields=["quantity"])

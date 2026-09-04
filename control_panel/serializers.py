@@ -4,7 +4,7 @@ from accounts.validators import USERNAME_VALIDATOR, PASSWORD_VALIDATOR
 from accounts.services import revoke_all_account_refresh_tokens
 from library.models import Book
 from loan.models import Loan, LoanItem, LoanReservation, ReservedItem
-from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items
+from loan.services import add_book_to_loan, remove_loan_item_from_loan, reserve_items, restore_reserved_items_to_stock
 from django.utils import timezone
 from datetime import timedelta
 
@@ -396,7 +396,8 @@ class MarkReservationAsReturnedSerializer(serializers.Serializer): # Marca uma r
 
 class ExtendLoanReservationDueDateSerializer(serializers.ModelSerializer): # Define um prazo de devolução personalizado
     new_due_date = serializers.DateTimeField(required=True)
-    confirmation_password = serializers.CharField(required=True, write_only=True)
+    confirmation_password = serializers.CharField(max_length=128, required=True, write_only=True)
+
     class Meta:
         model = LoanReservation
         fields = ("new_due_date", "confirmation_password")
@@ -437,5 +438,46 @@ class ExtendLoanReservationDueDateSerializer(serializers.ModelSerializer): # Def
 
         loan_reservation.due_date = self.validated_data.get("new_due_date") # Define e salva o novo prazo
         loan_reservation.save()
+
+        return loan_reservation
+    
+class CancelAccountReservationSerializer(serializers.Serializer): # Cancela uma reserva
+    confirmation_password = serializers.CharField(max_length=128, required=True, write_only=True)
+
+    def validate(self, data):
+        authenticated_account = self.context.get("authenticated_account")
+
+        if not authenticated_account.check_password(data.get("confirmation_password")):
+            raise serializers.ValidationError("Invalid confirmation_password")
+
+        loan_reservation = self.context.get("loan_reservation")
+
+        if loan_reservation.returned: # Verifica se a reserva já foi retornada
+            raise serializers.ValidationError("This reservation had already been returned")
+
+        if loan_reservation.picked_up: # Verifica se a reserva já foi retirada
+            raise serializers.ValidationError("You cannot cancel a reservation that has already been picked up")
+
+        if loan_reservation.canceled: # Verifica se a reserva está cancelada
+            raise serializers.ValidationError("This reservation is canceled")
+
+        if loan_reservation.overdue:
+            raise serializers.ValidationError("This reservation is overdue")
+        
+        if loan_reservation.due_date < timezone.now():
+            loan_reservation.overdue = True
+            loan_reservation.save()
+            raise serializers.ValidationError("This reservation is overdue")
+
+        data["loan_reservation"] = loan_reservation # Adiciona a reserva nos dados validados
+        return data
+
+    def save(self, **kwargs):
+        loan_reservation = self.validated_data.get("loan_reservation")
+
+        loan_reservation.canceled = True # Cancela e salva a reserva
+        loan_reservation.save(update_fields=["canceled"])
+
+        restore_reserved_items_to_stock(loan_reservation) # Devolve os livros da reserva para o estoque
 
         return loan_reservation

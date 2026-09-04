@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import Account, PendingRegistration
 from library.models import Book
-from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer, LoanReservationsListSerializer, MarkReservationAsReturnedSerializer, ExtendLoanReservationDueDateSerializer
+from .serializers import AccountsListSerializer, AccountDetailSerializer, UpdateAccountSerializer, RegistrationsRequestsSerializer, BooksListSerializer, BookDetailSerializer, BookSerializer, LoanListSerializer, LoanDetailSerializer, LoanToggleStatusSerializer, AddNewItemToLoanSerializer, DeleteItemFromLoanSerializer, CreateAccountLoanSerializer, CreateAccountLoanReservationSerializer, LoanReservationDetailSerializer, MarkReservationAsPickedUpSerializer, LoanReservationsListSerializer, MarkReservationAsReturnedSerializer, ExtendLoanReservationDueDateSerializer, CancelAccountReservationSerializer
 from .pagination import AccountsListPagination, PendingRegistrationPagination, BookListPagination, LoanListPagination, LoanReservationsListPagination
 from .filters import AccountsListFilter, PendingRegistrationFilter, BookListFilter, LoanListFilter, LoanReservationsListFilter
 from django_filters.rest_framework import DjangoFilterBackend
@@ -245,6 +245,7 @@ class AccountLoansListView(ListAPIView): # Lista os loans de um usuário
 
         return Loan.objects.filter(account__id=self.kwargs.get("pk")) # Retorna os loans da conta
 
+# Reservation
 class CreateAccountLoanReservationView(APIView): # Cria uma reserva de loan para o usuário
     permission_classes = [permissions.IsAuthenticated]
 
@@ -356,3 +357,19 @@ class ExtendLoanReservationDueDateView(APIView): # Define um prazo de devoluçã
         serializer.save()
 
         return Response({"message": "Due date updated successfully"}, status=status.HTTP_200_OK)
+
+class CancelAccountReservationView(APIView): # Cancela uma reserva
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request, pk, *args, **kwargs):
+
+        loan_reservation = get_loan_reservation_by_id(pk)
+
+        if not loan_reservation:
+            return Response({"detail": "loan_reservation not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = CancelAccountReservationSerializer(data=request.data, context={"authenticated_account":request.user, "loan_reservation": loan_reservation})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response({"message": "loan_reservation canceled successfully"}, status=status.HTTP_200_OK)
