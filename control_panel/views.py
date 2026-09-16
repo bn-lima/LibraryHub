@@ -295,7 +295,7 @@ class LoanReservationDetailView(RetrieveAPIView): # Mostra os detalhes de uma re
 
         if request.user.role != "Employee":
             return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
-        return super().retrieve(self, *args, **kwargs)
+        return super().retrieve(*args, **kwargs)
         
 class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
     permission_classes = [permissions.IsAuthenticated]
