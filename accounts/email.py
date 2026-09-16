@@ -22,6 +22,7 @@ If you didn't request a password reset, you can safely ignore this email.
     )
 
     email_message.send()
+    return email_message
 
 def send_email_confirmation(email, register_token): # Envia email de confirmação para o usuário (Confirmar email do usuário)
     link = f"http://0.0.0.0:8000/account/activate/{register_token}/"
@@ -33,3 +34,4 @@ def send_email_confirmation(email, register_token): # Envia email de confirmaç�
     )
 
     email_message.send()
+    return email_message

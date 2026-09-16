@@ -278,7 +278,7 @@ class LoanReservationsListView(ListAPIView): # Lista as reservas
     serializer_class = LoanReservationsListSerializer
     pagination_class = LoanReservationsListPagination
     filter_backends = [DjangoFilterBackend]
-    filterset_classe = LoanReservationsListFilter
+    filterset_class = LoanReservationsListFilter
 
     def list(self, request, *args, **kwargs):
 
@@ -295,7 +295,7 @@ class LoanReservationDetailView(RetrieveAPIView): # Mostra os detalhes de uma re
 
         if request.user.role != "Employee":
             return Response({"detail": "You are not allowed to access this endpoint"}, status=status.HTTP_403_FORBIDDEN)
-        return super().retrieve(*args, **kwargs)
+        return super().retrieve(request, *args, **kwargs)
         
 class MarkReservationAsPickedUpView(APIView): # Marca reserva como retirada
     permission_classes = [permissions.IsAuthenticated]
